@@ -254,6 +254,9 @@ export async function middleware(req: NextRequest) {
       pathname.startsWith("/api/search") ||
       pathname.startsWith("/api/calendar") ||
       pathname.startsWith("/api/catalysts") ||
+      pathname.startsWith("/api/morning-briefing") ||
+      pathname.startsWith("/api/screener") ||
+      pathname.startsWith("/api/trade-picks") ||
       pathname.startsWith("/api/radar") ||
       pathname.startsWith("/api/scraper") ||
       pathname.startsWith("/api/historical-metrics") ||
