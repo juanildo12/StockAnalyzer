@@ -39,6 +39,18 @@ export function resolvePlan(sub: RawSubscription | null): ResolvedPlan {
   const endsRaw = sub?.currentPeriodEnd;
   const ends = endsRaw ? new Date(endsRaw) : null;
 
+  if (status === 'expired' || status === 'expired_trial' || status === 'unpaid') {
+    return {
+      plan: 'free', status, isTrial: false, expired: true, trialEndsAt: null, trialDaysLeft: null,
+    };
+  }
+
+  if (status === 'canceling' && ends && ends.getTime() <= Date.now()) {
+    return {
+      plan: 'free', status: 'canceled', isTrial: false, expired: true, trialEndsAt: null, trialDaysLeft: null,
+    };
+  }
+
   if (status === 'trial') {
     const now = Date.now();
     if (ends && ends.getTime() <= now) {

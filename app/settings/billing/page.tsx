@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useSession, signIn } from "next-auth/react";
 import { colors as C } from '@/src/utils/webTheme';
 
 export default function BillingPage() {
@@ -11,6 +12,8 @@ export default function BillingPage() {
   const [isTrial, setIsTrial] = useState(false);
   const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
+  const { status } = useSession();
+  const resumedUpgradeRef = useRef(false);
 
   const PLANS = [
     {
@@ -138,11 +141,17 @@ export default function BillingPage() {
         body: JSON.stringify({ plan: planId }),
       });
 
+      if (res.status === 401) {
+        setMessage("Iniciando sesión con Google para continuar…");
+        signIn("google", { callbackUrl: `/settings/billing?upgrade=${planId}` });
+        return;
+      }
+
       const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
       } else {
-        setMessage("Failed to create checkout session");
+        setMessage(data?.error || "Failed to create checkout session");
       }
     } catch (error) {
       setMessage("Something went wrong");
@@ -150,6 +159,14 @@ export default function BillingPage() {
       setLoading(null);
     }
   }
+
+  useEffect(() => {
+    const upgrade = new URLSearchParams(window.location.search).get("upgrade");
+    if (!upgrade || resumedUpgradeRef.current || status !== "authenticated") return;
+    resumedUpgradeRef.current = true;
+    window.history.replaceState({}, "", "/settings/billing");
+    void handleUpgrade(upgrade);
+  }, [status]);
 
   async function handleManage() {
     setLoading("portal");
@@ -512,8 +529,8 @@ export default function BillingPage() {
           }}>
             {[
               { icon: "🔒", text: "Cifrado SSL" },
-              { icon: "💳", text: "Pagos seguros vía LemonSqueezy" },
-              { icon: "↩️", text: "Garantía de devolución de 7 días" },
+              { icon: "💳", text: "Pagos seguros y cifrados" },
+              { icon: "↩️", text: "Gestiona tu suscripción cuando quieras" },
             ].map((item, i) => (
               <div key={i} style={{
                 display: "flex", alignItems: "center", gap: "8px",

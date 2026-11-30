@@ -3,6 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "@/src/lib/prisma";
 import { resolvePlan, getManualGrant } from "@/src/lib/plan";
 import { isAdminEmail } from "@/src/lib/admin";
+import { getSubscriptionByEmail, saveSubscription } from "@/src/lib/payments/subscriptionStore";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -24,6 +25,8 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async signIn({ user, account }) {
       if (!user.email) return false;
+
+      if (!process.env.DATABASE_URL) return true;
 
       try {
         await prisma.users.upsert({
@@ -127,13 +130,37 @@ export const authOptions: NextAuthOptions = {
               token.trial = resolved.isTrial
                 ? { daysLeft: resolved.trialDaysLeft, endsAt: resolved.trialEndsAt }
                 : null;
+              dbOk = true;
             } else {
               token.plan = "free";
               token.trial = null;
             }
-            dbOk = true;
           } catch (err) {
             console.error("[Auth] DB read failed, falling back:", err);
+          }
+        }
+
+        if (!dbOk && typeof lookupEmail === "string" && lookupEmail) {
+          try {
+            const stored = await getSubscriptionByEmail(lookupEmail);
+            if (stored) {
+              const resolved = resolvePlan(stored);
+              if (resolved.expired) {
+                await saveSubscription({
+                  ...stored,
+                  plan: 'free',
+                  status: resolved.status === 'canceling' ? 'canceled' : resolved.status === 'expired' ? 'expired' : 'expired_trial',
+                  updatedAt: new Date(),
+                });
+              }
+              token.plan = resolved.plan;
+              token.trial = resolved.isTrial
+                ? { daysLeft: resolved.trialDaysLeft, endsAt: resolved.trialEndsAt }
+                : null;
+              dbOk = true;
+            }
+          } catch (err) {
+            console.error("[Auth] Redis subscription read failed:", err);
           }
         }
 

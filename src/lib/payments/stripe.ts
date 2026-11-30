@@ -1,5 +1,19 @@
-import { prisma } from "@/src/lib/prisma";
 import crypto from "crypto";
+import { cacheGet, cacheSet } from "@/src/lib/cache";
+import {
+  buildLsSubscriptionPatch,
+  lsEventId,
+  lsUserEmail,
+  lsUserId,
+} from "@/src/lib/payments/lemonSqueezy";
+import {
+  getSubscriptionByProvider,
+  getSubscriptionByUser,
+  rememberEmail,
+  resolveUserId,
+  saveSubscription,
+  type SubscriptionRecord,
+} from "@/src/lib/payments/subscriptionStore";
 
 // ─── Plan Configuration ──────────────────────────────────────────────────────
 // Tier hierarchy: free(0) → pro(1) → elite(2) → enterprise(3)
@@ -10,6 +24,9 @@ export const PLANS = {
     name: "Free",
     price: 0,
     variantId: null,
+    productId: null,
+    polarProductId: null,
+    whopVariantId: null,
     features: [
       "5 stock scores/day",
       "Morning briefing (30min delay)",
@@ -43,6 +60,9 @@ export const PLANS = {
     name: "Pro",
     price: 49,
     variantId: process.env.LEMONSQUEEZY_PRO_VARIANT_ID || "",
+    productId: process.env.CREEM_PRO_PRODUCT_ID || "",
+    polarProductId: process.env.POLAR_PRO_PRODUCT_ID || "",
+    whopVariantId: process.env.WHOP_PRO_VARIANT_ID || "",
     features: [
       "Unlimited stock scores",
       "AI stock analysis (verdict + conviction)",
@@ -79,6 +99,9 @@ export const PLANS = {
     name: "Elite",
     price: 99,
     variantId: process.env.LEMONSQUEEZY_ELITE_VARIANT_ID || "",
+    productId: process.env.CREEM_ELITE_PRODUCT_ID || "",
+    polarProductId: process.env.POLAR_ELITE_PRODUCT_ID || "",
+    whopVariantId: process.env.WHOP_ELITE_VARIANT_ID || "",
     features: [
       "Everything in Pro",
       "Options analysis (12+ strategies)",
@@ -116,6 +139,9 @@ export const PLANS = {
     name: "Enterprise",
     price: 0,
     variantId: process.env.LEMONSQUEEZY_ENTERPRISE_VARIANT_ID || "",
+    productId: process.env.CREEM_ENTERPRISE_PRODUCT_ID || "",
+    polarProductId: process.env.POLAR_ENTERPRISE_PRODUCT_ID || "",
+    whopVariantId: process.env.WHOP_ENTERPRISE_VARIANT_ID || "",
     features: [
       "Everything in Elite",
       "White-label API",
@@ -176,11 +202,16 @@ async function lsFetch(path: string, options?: RequestInit) {
 
 // ─── Checkout ────────────────────────────────────────────────────────────────
 
+export interface CheckoutSessionResult {
+  url: string;
+  testMode: boolean;
+}
+
 export async function createCheckoutSession(
   userId: string,
   email: string,
   plan: PlanTier
-): Promise<string> {
+): Promise<CheckoutSessionResult> {
   const planConfig = PLANS[plan];
   if (!planConfig.variantId) {
     throw new Error(`No LemonSqueezy variant ID for plan: ${plan}`);
@@ -204,6 +235,10 @@ export async function createCheckoutSession(
               plan,
             },
           },
+          product_options: {
+            redirect_url: `${appUrl}/settings/billing?success=true`,
+          },
+          ...(process.env.LEMONSQUEEZY_TEST_MODE === "1" ? { test_mode: true } : {}),
         },
         relationships: {
           store: {
@@ -223,22 +258,24 @@ export async function createCheckoutSession(
     }),
   });
 
-  return data.data.attributes.url;
+  await rememberEmail(userId, email);
+  return {
+    url: data.data.attributes.url,
+    testMode: data.data.attributes.test_mode === true,
+  };
 }
 
 // ─── Customer Portal ─────────────────────────────────────────────────────────
 
 export async function createPortalSession(userId: string): Promise<string> {
-  const subscription = await prisma.subscriptions.findUnique({
-    where: { userId },
-  });
+  const subscription = await getSubscriptionByUser(userId);
 
-  if (!subscription?.lemonSqueezySubscriptionId) {
+  if (!subscription?.providerSubscriptionId) {
     throw new Error("No LemonSqueezy subscription found");
   }
 
   const data = await lsFetch(
-    `/subscriptions/${subscription.lemonSqueezySubscriptionId}/portal`
+    `/subscriptions/${subscription.providerSubscriptionId}/portal`
   );
 
   return data.data.attributes.urls.customer_portal;
@@ -256,122 +293,69 @@ export function verifyWebhookSignature(
 
   const hmac = crypto.createHmac("sha256", secret);
   hmac.update(body);
-  const digest = hmac.digest("hex");
-  return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(signature));
+  const digest = Buffer.from(hmac.digest("hex"));
+  const provided = Buffer.from(signature);
+  if (digest.length !== provided.length) return false;
+  return crypto.timingSafeEqual(digest, provided);
 }
 
 // ─── Webhook Handler ─────────────────────────────────────────────────────────
 
 export async function handleWebhook(event: any): Promise<void> {
-  const eventName = event.meta?.event_name;
-  const attrs = event.data?.attributes;
+  const eventName = event?.meta?.event_name;
+  const attrs = event?.data?.attributes;
 
   if (!eventName || !attrs) {
-    console.error("[LemonSqueezy Webhook] Invalid event structure");
+    throw new Error("Invalid LemonSqueezy event structure");
+  }
+
+  const eventId = lsEventId(event);
+  if (eventId) {
+    const seen = await cacheGet<string>(`webhook:lemonsqueezy:${eventId}`);
+    if (seen) return;
+  }
+
+  const providerId = event.data?.id != null ? String(event.data.id) : null;
+  const email = lsUserEmail(attrs);
+  const userId = await resolveUserId({ userId: lsUserId(attrs), email });
+  const existing = userId
+    ? await getSubscriptionByUser(userId)
+    : providerId
+      ? await getSubscriptionByProvider(providerId)
+      : null;
+
+  const patch = buildLsSubscriptionPatch(eventName, attrs, {
+    existingPlan: existing?.plan,
+    existingPeriodEnd: existing?.currentPeriodEnd,
+    plans: PLANS as Record<string, { variantId?: string | null }>,
+  });
+  if (!patch) return;
+
+  const finalUserId = userId || existing?.userId;
+  if (!finalUserId) {
+    console.warn("[LemonSqueezy Webhook] No userId and no existing subscription:", providerId);
     return;
   }
 
-  // Extract userId from custom_data
-  const userId = attrs.custom_data?.userId || attrs.user_email;
-  const subscriptionId = event.data?.id;
-  const variantId = String(attrs.variant_id);
+  const providerSubscriptionId = patch.providerSubscriptionId || providerId || existing?.providerSubscriptionId;
+  const record: SubscriptionRecord = {
+    ...(existing || {}),
+    userId: finalUserId,
+    email: existing?.email || email,
+    provider: "lemonsqueezy",
+    plan: patch.plan,
+    status: patch.status,
+    providerCustomerId: existing?.providerCustomerId,
+    providerSubscriptionId,
+    providerProductId: patch.providerProductId || existing?.providerProductId,
+    variantId: patch.variantId || existing?.variantId,
+    currentPeriodStart: patch.currentPeriodStart ?? existing?.currentPeriodStart,
+    currentPeriodEnd: patch.currentPeriodEnd ?? existing?.currentPeriodEnd,
+    cancelAt: patch.cancelAt ?? existing?.cancelAt,
+    orderId: attrs.order_id != null ? String(attrs.order_id) : existing?.orderId,
+    updatedAt: new Date(),
+  };
 
-  // Map variant ID to plan
-  let plan: PlanTier = "free";
-  for (const [key, config] of Object.entries(PLANS)) {
-    if (config.variantId === variantId) {
-      plan = key as PlanTier;
-      break;
-    }
-  }
-
-  switch (eventName) {
-    case "subscription_created":
-    case "subscription_updated": {
-      const status = attrs.status;
-      let dbStatus = "active";
-      if (status === "past_due") dbStatus = "past_due";
-      else if (status === "cancelled") dbStatus = "canceled";
-      else if (status === "expired") dbStatus = "canceled";
-      else if (status === "paused") dbStatus = "paused";
-
-      if (userId) {
-        await prisma.subscriptions.upsert({
-          where: { userId },
-          update: {
-            lemonSqueezySubscriptionId: subscriptionId,
-            lemonSqueezyProductId: String(attrs.product_id),
-            plan,
-            status: dbStatus,
-            currentPeriodStart: attrs.renews_at ? new Date(attrs.renews_at) : null,
-            currentPeriodEnd: attrs.ends_at ? new Date(attrs.ends_at) : null,
-          },
-          create: {
-            userId,
-            lemonSqueezySubscriptionId: subscriptionId,
-            lemonSqueezyProductId: String(attrs.product_id),
-            plan,
-            status: dbStatus,
-            currentPeriodStart: attrs.renews_at ? new Date(attrs.renews_at) : null,
-            currentPeriodEnd: attrs.ends_at ? new Date(attrs.ends_at) : null,
-          },
-        });
-      }
-      break;
-    }
-
-    case "subscription_cancelled": {
-      if (userId) {
-        await prisma.subscriptions.updateMany({
-          where: { lemonSqueezySubscriptionId: subscriptionId },
-          data: {
-            plan: "free",
-            status: "canceled",
-            cancelAt: attrs.ends_at ? new Date(attrs.ends_at) : new Date(),
-          },
-        });
-      }
-      break;
-    }
-
-    case "subscription_expired": {
-      if (userId) {
-        await prisma.subscriptions.updateMany({
-          where: { lemonSqueezySubscriptionId: subscriptionId },
-          data: {
-            plan: "free",
-            status: "canceled",
-            lemonSqueezySubscriptionId: null,
-          },
-        });
-      }
-      break;
-    }
-
-    case "subscription_payment_failed": {
-      if (userId) {
-        await prisma.subscriptions.updateMany({
-          where: { lemonSqueezySubscriptionId: subscriptionId },
-          data: { status: "past_due" },
-        });
-      }
-      break;
-    }
-
-    case "subscription_payment_success": {
-      if (userId) {
-        await prisma.subscriptions.updateMany({
-          where: { lemonSqueezySubscriptionId: subscriptionId },
-          data: {
-            status: "active",
-            currentPeriodStart: attrs.renews_at ? new Date(attrs.renews_at) : null,
-          },
-        });
-      }
-      break;
-    }
-
-    default:
-      break;
-  }
+  await saveSubscription(record);
+  if (eventId) await cacheSet(`webhook:lemonsqueezy:${eventId}`, finalUserId, 60 * 60 * 24 * 30);
 }

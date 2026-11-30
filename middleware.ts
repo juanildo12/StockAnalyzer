@@ -35,23 +35,69 @@ const PLAN_ROUTES: Record<string, string[]> = {
     "/api/v1/ai",
     "/api/v1/backtest",
     "/api/v1/signals",
-    // Backtest engine (ruta legacy): requiere PRO.
+    "/api/v1/morning-briefing",
+    "/api/v1/screener",
+    "/api/ai-coach",
     "/api/backtest",
+    "/api/morning-briefing",
+    "/api/screener",
+    "/api/trade-picks",
+    "/api/pro-signals",
+    "/api/prospect-pick",
   ],
   elite: [
     "/api/v1/options",
     "/api/v1/options-chain",
     "/api/v1/options-screener",
+    "/api/gamma-levels",
+    "/api/gamma-screener",
+    "/api/options",
+    "/api/options-chain",
+    "/api/options-screener",
+    "/api/options-sim",
+    "/api/screener/graham",
+  ],
+  enterprise: [
+    "/api/v1/admin",
+    "/api/admin",
   ],
 };
 
 function getRequiredPlan(pathname: string): string | null {
+  let best: string | null = null;
+  let bestLevel = -1;
   for (const [plan, routes] of Object.entries(PLAN_ROUTES)) {
-    if (routes.some((route) => pathname.startsWith(route))) {
-      return plan;
+    if (!routes.some((route) => pathname.startsWith(route))) continue;
+    const level = PLAN_HIERARCHY[plan] ?? 0;
+    if (level > bestLevel) {
+      best = plan;
+      bestLevel = level;
     }
   }
-  return null;
+  return best;
+}
+
+function planGateResponse(plan: string, userPlan: string, anonymous: boolean) {
+  if (anonymous) {
+    return NextResponse.json(
+      {
+        error: "Authentication required",
+        required: plan,
+        upgradeUrl: "/settings/billing",
+      },
+      { status: 401 }
+    );
+  }
+  return NextResponse.json(
+    {
+      error: "Subscription required",
+      required: plan,
+      current: userPlan,
+      upgradeUrl: "/settings/billing",
+      message: `This feature requires the ${plan.charAt(0).toUpperCase() + plan.slice(1)} plan or higher.`,
+    },
+    { status: 403 }
+  );
 }
 
 /**
@@ -149,38 +195,20 @@ export async function middleware(req: NextRequest) {
       pathname.startsWith("/api/v1/stock") ||
       pathname.startsWith("/api/v1/market") ||
       pathname.startsWith("/api/v1/score") ||
-      pathname.startsWith("/api/v1/screener") ||
-      pathname.startsWith("/api/v1/morning-briefing") ||
       pathname.startsWith("/api/v1/payments") ||
       pathname.startsWith("/api/v1/algo-alerts") ||
-      pathname.startsWith("/api/v1/admin") ||
       pathname === "/api/v1/jobs";
+
+    const requiredPlan = getRequiredPlan(pathname);
+    if (requiredPlan && userLevel < (PLAN_HIERARCHY[requiredPlan] || 0)) {
+      return planGateResponse(requiredPlan, userPlan, !token);
+    }
 
     if (!isPublicV1 && !token) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
       );
-    }
-
-    if (token) {
-      const requiredPlan = getRequiredPlan(pathname);
-      if (requiredPlan) {
-        const requiredLevel = PLAN_HIERARCHY[requiredPlan] || 0;
-
-        if (userLevel < requiredLevel) {
-          return NextResponse.json(
-            {
-              error: "Subscription required",
-              required: requiredPlan,
-              current: userPlan,
-              upgradeUrl: "/settings/billing",
-              message: `This feature requires the ${requiredPlan.charAt(0).toUpperCase() + requiredPlan.slice(1)} plan or higher.`,
-            },
-            { status: 403 }
-          );
-        }
-      }
     }
   }
 
@@ -189,34 +217,15 @@ export async function middleware(req: NextRequest) {
     const publicLegacy =
       pathname.startsWith("/api/stock") ||
       pathname.startsWith("/api/signal") ||
-      pathname.startsWith("/api/screener") ||
       pathname.startsWith("/api/market") ||
-      pathname.startsWith("/api/morning-briefing") ||
       pathname === "/api/health" ||
       pathname.startsWith("/api/search") ||
       pathname.startsWith("/api/calendar") ||
       pathname.startsWith("/api/catalysts") ||
       pathname.startsWith("/api/radar") ||
       pathname.startsWith("/api/scraper") ||
-      pathname.startsWith("/api/options-screener") ||
-      pathname.startsWith("/api/options-chain") ||
-      pathname.startsWith("/api/pro-signals") ||
       pathname.startsWith("/api/historical-metrics") ||
       pathname.startsWith("/api/watchlist") ||
-      pathname === "/api/ai-coach" ||
-      pathname.startsWith("/api/prospect-pick") ||
-      pathname.startsWith("/api/trade-picks") ||
-      pathname.startsWith("/api/gamma-levels") ||
-      pathname.startsWith("/api/gamma-screener") ||
-      pathname.startsWith("/api/options-sim") ||
-      pathname.startsWith("/api/options-chain") ||
-      pathname.startsWith("/api/options-screener") ||
-      // /api/options: el análisis de un ticker es público (mismo coste que
-      // /api/options-chain). El screener (`?screen=screener`, 50 símbolos ×
-      // 3 fuentes) sigue requiriendo sesión.
-      (pathname === "/api/options" &&
-        !!req.nextUrl.searchParams.get("symbol") &&
-        !req.nextUrl.searchParams.get("screen")) ||
       pathname.startsWith("/api/put-call-ratio") ||
       pathname.startsWith("/api/market-pulse") ||
       pathname.startsWith("/api/weekly-summary") ||
@@ -228,6 +237,11 @@ export async function middleware(req: NextRequest) {
         { error: "Authentication required" },
         { status: 401 }
       );
+    }
+
+    const requiredPlan = getRequiredPlan(pathname);
+    if (requiredPlan && userLevel < (PLAN_HIERARCHY[requiredPlan] || 0)) {
+      return planGateResponse(requiredPlan, userPlan, !token);
     }
   }
 

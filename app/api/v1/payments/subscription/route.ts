@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { prisma } from "@/src/lib/prisma";
 import { resolvePlan } from "@/src/lib/plan";
-import { PLANS, PlanTier } from "@/src/lib/payments/stripe";
-import { z } from "zod";
+import { PLANS, PlanTier } from "@/src/lib/payments/provider";
+import { getSubscriptionByUser, saveSubscription } from "@/src/lib/payments/subscriptionStore";
 
 export const dynamic = "force-dynamic";
 
@@ -14,17 +13,15 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const subscription = await prisma.subscriptions.findUnique({
-    where: { userId: session.user.id },
-  });
-
+  const subscription = await getSubscriptionByUser(session.user.id);
   const info = resolvePlan(subscription ?? null);
 
-  // Downgrade lazy si el trial ya expiró
   if (subscription && info.expired) {
-    await prisma.subscriptions.update({
-      where: { userId: session.user.id },
-      data: { plan: 'free', status: 'expired_trial' },
+    await saveSubscription({
+      ...subscription,
+      plan: 'free',
+      status: info.status === 'canceling' ? 'canceled' : info.status === 'expired' ? 'expired' : 'expired_trial',
+      updatedAt: new Date(),
     });
   }
 

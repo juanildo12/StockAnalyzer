@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { createCheckoutSession, PlanTier } from "@/src/lib/payments/stripe";
+import { createCheckoutSession, PlanTier } from "@/src/lib/payments/provider";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -20,16 +20,19 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { plan } = checkoutSchema.parse(body);
 
-    const url = await createCheckoutSession(
+    const checkout = await createCheckoutSession(
       session.user.id,
       session.user.email,
       plan as PlanTier
     );
 
-    return NextResponse.json({ url });
+    return NextResponse.json({
+      url: checkout.url,
+      mode: checkout.testMode ? "test" : "live",
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid request", details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: "Invalid request", details: error.issues }, { status: 400 });
     }
     console.error("[Payments] Checkout error:", error);
     return NextResponse.json(
