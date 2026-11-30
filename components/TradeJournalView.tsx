@@ -30,6 +30,25 @@ function isLocalTrade(t: any): boolean {
   return String(t?.id || '').startsWith('local-') || t?.userId === 'local';
 }
 
+function isClosedTrade(t: any): boolean {
+  return String(t?.status || '').toUpperCase() === 'CLOSED' || t?.exitPrice != null;
+}
+
+/** WIN/LOSS/BE a partir del outcome; si falta, se deduce del P&L (entry vs exit). */
+function tradeResult(t: any): 'WIN' | 'LOSS' | 'BE' | null {
+  const o = String(t?.outcome || '').toUpperCase();
+  if (o === 'WIN' || o === 'LOSS' || o === 'BE') return o;
+  const entry = t?.entryPrice != null ? Number(t.entryPrice) : t?.premium != null ? Number(t.premium) : null;
+  const exit = t?.exitPrice != null ? Number(t.exitPrice) : null;
+  if (entry != null && exit != null) {
+    const pnl = exit - entry;
+    if (pnl > 0) return 'WIN';
+    if (pnl < 0) return 'LOSS';
+    return 'BE';
+  }
+  return null;
+}
+
 function updateLocalTrade(id: string, patch: any) {
   try {
     const list = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
@@ -86,7 +105,7 @@ export default function TradeJournalView() {
   };
 
   const fetchQuotes = async (all: Trade[]) => {
-    const open = all.filter((t) => t.status === 'OPEN' && t.contractStrike != null && t.contractExpiry != null);
+    const open = all.filter((t) => !isClosedTrade(t) && t.contractStrike != null && t.contractExpiry != null);
     if (open.length === 0) { setQuotes({}); return; }
     const contracts = open.map((t) => ({
       symbol: t.symbol,
@@ -126,27 +145,44 @@ export default function TradeJournalView() {
       fetchQuotes(all);
       // Recomputar siempre desde los trades combinados (servidor + localStorage),
       // porque el endpoint de stats no ve los trades guardados localmente.
-      const closed = all.filter((t:any) => t.status === 'CLOSED');
+      const closed = all.filter(isClosedTrade);
       let wins=0,losses=0,be=0,totalPnl=0;
+      let sumWin=0,sumLoss=0,winCount=0,lossCount=0,grossWin=0,grossLoss=0;
       for (const t of closed) {
-        if (t.outcome === 'WIN') wins++;
-        else if (t.outcome === 'LOSS') losses++;
-        else if (t.outcome === 'BE') be++;
+        const result = tradeResult(t);
+        if (result === 'WIN') wins++;
+        else if (result === 'LOSS') losses++;
+        else if (result === 'BE') be++;
         const qty = Number(t.qty||1);
         const entry = t.entryPrice != null ? Number(t.entryPrice) : t.premium != null ? Number(t.premium) : null;
         const exit = t.exitPrice != null ? Number(t.exitPrice) : null;
-        if (entry != null && exit != null) totalPnl += (exit-entry)*qty*100;
+        if (entry != null && exit != null) {
+          const pnl = (exit-entry)*qty*100;
+          totalPnl += pnl;
+          if (pnl > 0) { sumWin += pnl; grossWin += pnl; winCount++; }
+          if (pnl < 0) { sumLoss += Math.abs(pnl); grossLoss += Math.abs(pnl); lossCount++; }
+        }
       }
       const denom = wins+losses;
+      const winRate = denom>0 ? (wins/denom)*100 : 0;
+      const avgWin = winCount>0 ? sumWin/winCount : 0;
+      const avgLoss = lossCount>0 ? sumLoss/lossCount : 0;
+      const totalResolved = wins+losses+be;
+      const expectancy = totalResolved>0 ? (winRate/100)*avgWin - (losses/totalResolved)*avgLoss : 0;
+      const profitFactor = grossLoss>0 ? grossWin/grossLoss : grossWin>0 ? null : 0;
       const base = serverStats || {};
       setStats({
         ...base,
         totalTrades: all.length,
-        open: all.filter((t:any)=>t.status==='OPEN').length,
+        open: all.filter((t:any)=>!isClosedTrade(t)).length,
         closed: closed.length,
         wins, losses, be,
-        winRate: denom>0 ? (wins/denom)*100 : 0,
+        winRate,
         totalPnl,
+        avgWin,
+        avgLoss,
+        expectancy,
+        profitFactor,
         byMonth: base.byMonth || [],
         bySymbol: base.bySymbol || [],
       });
@@ -241,7 +277,7 @@ export default function TradeJournalView() {
   const tradePnl = (t: any): { pnl: number | null; mark: number | null; source?: string } => {
     const qty = Number(t.qty || 1);
     const entry = entryOf(t);
-    if (t.status === 'CLOSED') {
+    if (isClosedTrade(t)) {
       const exit = t.exitPrice != null ? Number(t.exitPrice) : null;
       if (entry != null && exit != null) return { pnl: (exit - entry) * qty * 100, mark: exit };
       return { pnl: null, mark: null };
@@ -253,13 +289,13 @@ export default function TradeJournalView() {
   };
 
   const openPnl = trades.reduce((sum, t) => {
-    if (t.status !== 'OPEN') return sum;
+    if (isClosedTrade(t)) return sum;
     const r = tradePnl(t);
     return r.pnl != null ? sum + r.pnl : sum;
   }, 0);
-  const openCount = trades.filter((t) => t.status === 'OPEN').length;
-  const openQuoted = trades.filter((t) => t.status === 'OPEN' && tradePnl(t).pnl != null).length;
-  const visibleTrades = filter === 'ALL' ? trades : trades.filter((t) => t.status === filter);
+  const openCount = trades.filter((t) => !isClosedTrade(t)).length;
+  const openQuoted = trades.filter((t) => !isClosedTrade(t) && tradePnl(t).pnl != null).length;
+  const visibleTrades = filter === 'ALL' ? trades : trades.filter((t) => (filter === 'CLOSED' ? isClosedTrade(t) : !isClosedTrade(t)));
 
   if (!session) {
     return <div style={{ padding: 40, textAlign: 'center', color: C.textSecondary }}>Inicia sesión para llevar tu diario de trades.</div>;
@@ -286,7 +322,7 @@ export default function TradeJournalView() {
           <Card label="PnL Cerrado" value={fmtUsd(stats.totalPnl)} color={(stats.totalPnl || 0) >= 0 ? '#22c55e' : '#ef4444'} />
           <Card label={`PnL Abierto${openCount ? ` (${openQuoted}/${openCount})` : ''}`} value={fmtUsd(openPnl)} color={openPnl >= 0 ? '#22c55e' : '#ef4444'} />
           <Card label="Expectativa (R$ aprox)" value={fmtUsd(stats.expectancy)} />
-          <Card label="Profit Factor" value={stats.profitFactor == null ? '∞' : stats.profitFactor} />
+          <Card label="Profit Factor" value={stats.profitFactor == null ? '∞' : Number(stats.profitFactor).toFixed(2)} />
         </div>
       )}
 
@@ -323,7 +359,7 @@ export default function TradeJournalView() {
               <tbody>
                 {visibleTrades.map((t) => {
                   const { pnl, mark, source } = tradePnl(t);
-                  const isOpen = t.status === 'OPEN';
+                  const isOpen = !isClosedTrade(t);
                   return (
                     <tr key={t.id} style={{ borderTop: `1px solid ${C.border}` }}>
                       <td style={td}>{new Date(t.entryDate).toLocaleDateString('es-ES')}</td>
@@ -339,14 +375,14 @@ export default function TradeJournalView() {
                           : isOpen && quotesLoading ? <span style={{ color: C.textMuted }}>…</span> : '—'}
                       </td>
                       <td style={td}>{isOpen ? <span style={{ color: '#f59e0b' }}>ABIERTO</span> : <span style={{ color: C.textSecondary }}>CERRADO</span>}</td>
-                      <td style={td}>{t.outcome || '—'}</td>
+                      <td style={td}>{tradeResult(t) || t.outcome || '—'}</td>
                       <td style={{ ...td, color: pnl == null ? C.textMuted : pnl >= 0 ? '#22c55e' : '#ef4444', fontWeight: 700 }}>
                         {pnl == null ? '—' : fmtUsd(pnl)}
                         {isOpen && pnl != null && <span style={{ marginLeft: 6, fontSize: F.sizeXs, color: C.textMuted, fontWeight: 500 }}>abierto</span>}
                       </td>
                       <td style={td}>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          {t.status === 'OPEN' && <button onClick={() => { setCloseModal(t); setCloseForm({ exitPrice: '', outcome: 'WIN', notes: '' }); }} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.textPrimary, borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Cerrar</button>}
+                          {!isClosedTrade(t) && <button onClick={() => { setCloseModal(t); setCloseForm({ exitPrice: '', outcome: 'WIN', notes: '' }); }} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.textPrimary, borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Cerrar</button>}
                           <button onClick={() => delTrade(t)} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: '#ef4444', borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Borrar</button>
                         </div>
                       </td>
