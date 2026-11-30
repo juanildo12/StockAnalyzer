@@ -22,6 +22,8 @@ export interface LandingHeroProps {
   onFetchSuggestions: (q: string) => void;
   showSuggestions: boolean;
   onShowSuggestions: (show: boolean) => void;
+  onGetStarted: () => void;
+  isAuthenticated: boolean;
 }
 
 const QUICK_TICKERS = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA'];
@@ -63,6 +65,8 @@ export default function LandingHero(props: LandingHeroProps) {
     onFetchSuggestions,
     showSuggestions,
     onShowSuggestions,
+    onGetStarted,
+    isAuthenticated,
   } = props;
 
   const isFree = !userPlan || userPlan === 'free';
@@ -171,7 +175,7 @@ export default function LandingHero(props: LandingHeroProps) {
               background: C.gradientPrimary,
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-            }}>como un profesional</span>
+            }}>con datos y contexto</span>
           </h1>
 
           {/* Subheadline */}
@@ -182,6 +186,15 @@ export default function LandingHero(props: LandingHeroProps) {
             animation: 'fadeInUp 0.3s ease 0.15s both',
           }}>
             Fundamentales, tecnicos, valoracion y IA — todo en un solo dashboard.
+          </p>
+
+          <p style={{
+            fontSize: F.sizeXs, color: C.textMuted, maxWidth: 600,
+            margin: '-20px auto 24px', lineHeight: 1.6,
+            animation: 'fadeInUp 0.3s ease 0.13s both',
+          }}>
+            Herramienta educativa: no ofrece consejos de inversión ni garantiza resultados.{" "}
+            <a href="/terms" style={{ color: C.accent, textDecoration: 'none' }}>Términos</a>
           </p>
 
           {/* Search bar */}
@@ -462,33 +475,49 @@ export default function LandingHero(props: LandingHeroProps) {
                 Backtest<br />
                 Opciones
               </div>
-              <a
-                href="/settings/billing"
-                style={{
-                  display: 'inline-block',
-                  marginTop: '16px',
-                  padding: '10px 28px',
-                  borderRadius: R.full,
-                  background: C.gradientPrimary,
-                  color: '#fff',
-                  fontSize: F.sizeSm,
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  boxShadow: `0 4px 14px rgba(124, 58, 237, 0.3)`,
-                  transition: 'all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
-                  position: 'relative',
-                }}
-                onMouseOver={e => {
-                  e.currentTarget.style.boxShadow = '0 4px 16px rgba(124, 58, 237, 0.4)';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                }}
-                onMouseOut={e => {
-                  e.currentTarget.style.boxShadow = '0 4px 14px rgba(124, 58, 237, 0.3)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                }}
-              >
-                Upgrade to Pro
-              </a>
+              {isAuthenticated ? (
+                <a
+                  href="/settings/billing"
+                  style={{
+                    display: 'inline-block',
+                    marginTop: '16px',
+                    padding: '10px 28px',
+                    borderRadius: R.full,
+                    background: C.gradientPrimary,
+                    color: '#fff',
+                    fontSize: F.sizeSm,
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    boxShadow: `0 4px 14px rgba(124, 58, 237, 0.3)`,
+                    transition: 'all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
+                    position: 'relative',
+                  }}
+                >
+                  Ver planes
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onGetStarted}
+                  style={{
+                    display: 'inline-block',
+                    marginTop: '16px',
+                    padding: '10px 28px',
+                    borderRadius: R.full,
+                    border: 'none',
+                    background: C.gradientPrimary,
+                    color: '#fff',
+                    fontSize: F.sizeSm,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: `0 4px 14px rgba(124, 58, 237, 0.3)`,
+                    transition: 'all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
+                    position: 'relative',
+                  }}
+                >
+                  Crear cuenta gratis
+                </button>
+              )}
             </div>
           </div>
         </div>

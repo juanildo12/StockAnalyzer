@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolvePlan } from "@/src/lib/plan";
-import { PLANS, PlanTier } from "@/src/lib/payments/provider";
+import { isAdminEmail } from "@/src/lib/admin";
+import { getPaymentProvider, PLANS, PlanTier } from "@/src/lib/payments/provider";
 import { getSubscriptionByUser, saveSubscription } from "@/src/lib/payments/subscriptionStore";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,24 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const provider = getPaymentProvider();
+  const fullAccess = isAdminEmail(session.user.email);
+  if (fullAccess) {
+    return NextResponse.json({
+      plan: "enterprise",
+      planName: PLANS.enterprise.name,
+      price: PLANS.enterprise.price,
+      features: PLANS.enterprise.features,
+      status: "active",
+      isTrial: false,
+      trialEndsAt: null,
+      trialDaysLeft: null,
+      currentPeriodEnd: null,
+      fullAccess: true,
+      provider,
+    });
   }
 
   const subscription = await getSubscriptionByUser(session.user.id);
@@ -38,5 +57,7 @@ export async function GET() {
     trialEndsAt: info.trialEndsAt,
     trialDaysLeft: info.trialDaysLeft,
     currentPeriodEnd: subscription?.currentPeriodEnd,
+    fullAccess: false,
+    provider,
   });
 }

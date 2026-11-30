@@ -49,6 +49,24 @@ import {
 } from '@/src/lib/navigation/profiles';
 import { colors as C, radius as R, font as F, spacing as S, shadow, transition as T } from '@/src/utils/webTheme';
 
+const FREE_ANALYSIS_LIMIT = 5;
+const DAILY_ANALYSIS_KEY = 'prospector_daily_analyses';
+
+function readDailyAnalysisCount(date: string): number {
+  try {
+    const raw = localStorage.getItem(DAILY_ANALYSIS_KEY);
+    const saved = raw ? JSON.parse(raw) as { count?: number; date?: string } : {};
+    return saved.date === date ? Math.max(0, Number(saved.count) || 0) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeDailyAnalysisCount(date: string, count: number): void {
+  try {
+    localStorage.setItem(DAILY_ANALYSIS_KEY, JSON.stringify({ count, date }));
+  } catch {}
+}
 
 interface StockQuote {
   symbol: string;
@@ -520,6 +538,7 @@ export default function Home() {
   const [view, setView] = useState<AppView>('analyzer');
   const [profile, setProfile] = useState<TraderProfile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [showProfilePicker, setShowProfilePicker] = useState(false);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -554,6 +573,12 @@ export default function Home() {
 
   useEffect(() => { setHasMounted(true); }, []);
 
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const plan = String((session?.user as any)?.plan || 'free').toLowerCase();
+    setDailyAnalysisCount(plan === 'free' ? readDailyAnalysisCount(today) : 0);
+  }, [session]);
+
   // Perfil de trading: se guarda en localStorage + cookie (sin migraciones).
   const profileInitRef = useRef(false);
   useEffect(() => {
@@ -572,9 +597,22 @@ export default function Home() {
   const applyProfile = (p: TraderProfile) => {
     storeProfile(p);
     setProfile(p);
+    setShowProfilePicker(false);
     const plan = (session?.user as any)?.plan || 'free';
     const next = defaultViewForProfile(p, plan);
     setView((prev) => (profileHasView(p, prev) ? prev : next as AppView));
+  };
+
+  useEffect(() => {
+    if (profileLoaded && session && !profile) setShowProfilePicker(true);
+  }, [profileLoaded, session, profile]);
+
+  const handlePublicStart = () => {
+    if (!session) {
+      void signIn('google', { callbackUrl: '/' });
+      return;
+    }
+    setShowProfilePicker(true);
   };
 
   useEffect(() => {
@@ -865,6 +903,17 @@ export default function Home() {
   const searchStock = async (symToSearch?: string) => {
     const sym = (symToSearch || symbol).trim().toUpperCase();
     if (!sym) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const plan = String((session?.user as any)?.plan || 'free').toLowerCase();
+    const isFreePlan = plan === 'free';
+    const currentCount = isFreePlan ? readDailyAnalysisCount(today) : 0;
+    if (isFreePlan && currentCount >= FREE_ANALYSIS_LIMIT) {
+      setDailyAnalysisCount(currentCount);
+      setError('Límite diario de 5 análisis gratuitos alcanzado. Actualiza a Pro para seguir analizando.');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setData(null);
@@ -891,14 +940,11 @@ export default function Home() {
         informeDetail: json.informeDetail,
         fundamentals: json.fundamentals,
       });
-      const today = new Date().toISOString().slice(0, 10);
-      try {
-        const raw = localStorage.getItem('prospector_daily_analyses');
-        const saved = raw ? JSON.parse(raw) as { count: number; date: string } : { count: 0, date: '' };
-        const newCount = saved.date === today ? saved.count + 1 : 1;
-        localStorage.setItem('prospector_daily_analyses', JSON.stringify({ count: newCount, date: today }));
+      if (isFreePlan) {
+        const newCount = currentCount + 1;
+        writeDailyAnalysisCount(today, newCount);
         setDailyAnalysisCount(newCount);
-      } catch {}
+      }
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -1068,8 +1114,41 @@ export default function Home() {
 
   if (!profile) {
     return (
-      <div style={{ minHeight: '100vh', background: C.bg, color: C.textSecondary, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-        <ProfileWelcome onSelect={applyProfile} />
+      <div style={{ minHeight: '100vh', background: C.bg, color: C.textSecondary, fontFamily: F.family }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
+          <LandingHero
+            symbol={symbol}
+            onSymbolChange={(s) => { setSymbol(s); setShowSuggestions(true); fetchSuggestions(s); }}
+            onSearch={() => searchStock()}
+            loading={loading}
+            dailyAnalysisCount={dailyAnalysisCount}
+            userPlan={(session?.user as any)?.plan || 'free'}
+            suggestions={suggestions}
+            suggestionsLoading={suggestionsLoading}
+            onFetchSuggestions={fetchSuggestions}
+            showSuggestions={showSuggestions}
+            onShowSuggestions={setShowSuggestions}
+            onGetStarted={handlePublicStart}
+            isAuthenticated={!!session}
+          />
+          <div style={{ textAlign: 'center', margin: '0 auto 40px', maxWidth: 640 }}>
+            <button
+              type="button"
+              onClick={handlePublicStart}
+              style={{
+                padding: '12px 26px', borderRadius: R.full, border: 'none',
+                background: C.gradientPrimary, color: '#fff',
+                fontSize: F.sizeBase, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              {session ? 'Elegir mi perfil' : 'Continuar con Google'}
+            </button>
+            <p style={{ fontSize: F.sizeXs, color: C.textMuted, marginTop: 10, lineHeight: 1.6 }}>
+              Acceso con Google. Sin tarjeta para explorar el plan Free.
+            </p>
+          </div>
+          {showProfilePicker && <ProfileWelcome onSelect={applyProfile} />}
+        </div>
       </div>
     );
   }
@@ -1218,6 +1297,8 @@ export default function Home() {
                 onFetchSuggestions={fetchSuggestions}
                 showSuggestions={showSuggestions}
                 onShowSuggestions={setShowSuggestions}
+                onGetStarted={handlePublicStart}
+                isAuthenticated={!!session}
               />
             )}
 

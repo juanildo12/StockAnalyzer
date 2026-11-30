@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { createCheckoutSession, PlanTier } from "@/src/lib/payments/provider";
+import { getSubscriptionByUser } from "@/src/lib/payments/subscriptionStore";
+import { resolvePlan } from "@/src/lib/plan";
+import { isAdminEmail } from "@/src/lib/admin";
+import { PLAN_RANK } from "@/src/lib/navigation/profiles";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +23,25 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { plan } = checkoutSchema.parse(body);
+
+    if (isAdminEmail(session.user.email)) {
+      return NextResponse.json(
+        { error: "Tu cuenta ya tiene acceso total a la app.", code: "ALREADY_ACTIVE", plan: "enterprise" },
+        { status: 409 }
+      );
+    }
+
+    const subscription = await getSubscriptionByUser(session.user.id);
+    const resolved = resolvePlan(subscription ?? null);
+    if (
+      !resolved.expired &&
+      (PLAN_RANK[resolved.plan] ?? 0) >= (PLAN_RANK[plan] ?? 0)
+    ) {
+      return NextResponse.json(
+        { error: `Tu plan ${resolved.plan} ya está activo.`, code: "ALREADY_ACTIVE", plan: resolved.plan },
+        { status: 409 }
+      );
+    }
 
     const checkout = await createCheckoutSession(
       session.user.id,

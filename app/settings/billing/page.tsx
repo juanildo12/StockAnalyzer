@@ -12,6 +12,8 @@ export default function BillingPage() {
   const [isTrial, setIsTrial] = useState(false);
   const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
+  const [fullAccess, setFullAccess] = useState(false);
+  const [provider, setProvider] = useState("lemonsqueezy");
   const { status } = useSession();
   const resumedUpgradeRef = useRef(false);
 
@@ -106,7 +108,7 @@ export default function BillingPage() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("success") === "true") {
       setMessage("Subscription activated successfully!");
-      fetchSubscription();
+      void fetchSubscription();
     }
     if (params.get("canceled") === "true") {
       setMessage("Subscription canceled.");
@@ -116,23 +118,32 @@ export default function BillingPage() {
   async function fetchSubscription() {
     try {
       const res = await fetch("/api/v1/payments/subscription");
-      if (res.ok) {
-        const data = await res.json();
-        setCurrentPlan(data.plan);
-        setIsTrial(!!data.isTrial);
-        setTrialDaysLeft(data.trialDaysLeft ?? null);
-        setTrialEndsAt(data.trialEndsAt ?? null);
-      }
+      if (!res.ok) return null;
+      const data = await res.json();
+      setCurrentPlan(data.plan);
+      setIsTrial(!!data.isTrial);
+      setTrialDaysLeft(data.trialDaysLeft ?? null);
+      setTrialEndsAt(data.trialEndsAt ?? null);
+      setFullAccess(!!data.fullAccess);
+      if (data.provider) setProvider(data.provider);
+      return data;
     } catch (error) {
       console.error("Failed to fetch subscription:", error);
+      return null;
     }
   }
 
   useEffect(() => {
-    fetchSubscription();
+    void fetchSubscription();
   }, []);
 
   async function handleUpgrade(planId: string) {
+    const current = await fetchSubscription();
+    if (current?.plan && (planHierarchy[current.plan] ?? 0) >= (planHierarchy[planId] ?? 0)) {
+      setMessage(`${current.planName || current.plan} ya está activo; no es necesario pagar.`);
+      return;
+    }
+
     setLoading(planId);
     try {
       const res = await fetch("/api/v1/payments/checkout", {
@@ -141,13 +152,19 @@ export default function BillingPage() {
         body: JSON.stringify({ plan: planId }),
       });
 
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        setMessage(data?.error || "Tu plan ya está activo.");
+        void fetchSubscription();
+        return;
+      }
+
       if (res.status === 401) {
         setMessage("Iniciando sesión con Google para continuar…");
         signIn("google", { callbackUrl: `/settings/billing?upgrade=${planId}` });
         return;
       }
 
-      const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -169,6 +186,10 @@ export default function BillingPage() {
   }, [status]);
 
   async function handleManage() {
+    if (fullAccess) {
+      setMessage("Tu cuenta tiene acceso total a la app; no necesitas portal de pago.");
+      return;
+    }
     setLoading("portal");
     try {
       const res = await fetch("/api/v1/payments/portal", {
@@ -188,6 +209,13 @@ export default function BillingPage() {
 
   const planHierarchy: Record<string, number> = { free: 0, pro: 1, elite: 2, enterprise: 3 };
   const currentLevel = planHierarchy[currentPlan] ?? 0;
+  const providerLabel = provider === 'lemonsqueezy' ? 'LemonSqueezy'
+    : provider === 'whop' ? 'Whop'
+    : provider === 'polar' ? 'Polar'
+    : 'Creem';
+  const positiveMessage = !!message && (
+    message.includes("successfully") || message.includes("activo") || message.includes("acceso total")
+  );
 
   return (
     <div style={{
@@ -238,7 +266,7 @@ export default function BillingPage() {
             fontSize: "18px", color: C.textMuted, maxWidth: "560px",
             margin: "0 auto", lineHeight: 1.6,
           }}>
-            Los traders gratuitos ven las señales. Los traders premium actúan sobre ellas.
+            Herramientas para explorar y entender el mercado. Los planes premium amplían el acceso a datos y análisis.
           </p>
         </div>
 
@@ -247,10 +275,10 @@ export default function BillingPage() {
           <div style={{
             marginBottom: "32px", padding: "14px 20px",
             borderRadius: "12px",
-            background: message.includes("successfully")
+            background: positiveMessage
               ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)",
-            border: `1px solid ${message.includes("successfully") ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)"}`,
-            color: message.includes("successfully") ? "#6ee7b7" : "#fca5a5",
+            border: `1px solid ${positiveMessage ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)"}`,
+            color: positiveMessage ? "#6ee7b7" : "#fca5a5",
             textAlign: "center", fontSize: "14px", fontWeight: 500,
             backdropFilter: "blur(10px)",
           }}>
@@ -284,6 +312,19 @@ export default function BillingPage() {
             <span style={{ opacity: 0.75, fontWeight: 400, width: "100%", fontSize: "12px" }}>
               Al terminar el trial se mantendrá tu suscripción activa; si no tienes un pago asociado, tu cuenta volverá al plan Free.
             </span>
+          </div>
+        )}
+
+        {fullAccess && (
+          <div style={{
+            marginBottom: "28px", padding: "16px 22px", borderRadius: "14px",
+            background: "rgba(16,185,129,0.1)",
+            border: "1px solid rgba(16,185,129,0.35)",
+            color: "#6ee7b7", fontSize: "14px", fontWeight: 600,
+            display: "flex", alignItems: "center", gap: "12px",
+          }}>
+            <span style={{ fontSize: "22px" }}>🔓</span>
+            <span>Tu cuenta tiene acceso total a la app. No necesitas pagar ni gestionar una suscripción.</span>
           </div>
         )}
 
@@ -455,7 +496,7 @@ export default function BillingPage() {
                     </button>
                   ) : plan.customPricing ? (
                     <button
-                      onClick={() => window.location.href = "mailto:sales@prospector.com"}
+                      onClick={() => window.location.href = "/contact"}
                       style={{
                         width: "100%", padding: "13px 20px", borderRadius: "10px",
                         border: "1px solid rgba(16,185,129,0.3)",
@@ -484,7 +525,7 @@ export default function BillingPage() {
                         Plan actual
                       </button>
                       <p style={{ margin: "8px 0 0", fontSize: "11px", color: C.textMuted, textAlign: "center" }}>
-                        Para cambiar de plan, contacta soporte
+                        Para cambiar de plan, escríbenos desde /contact
                       </p>
                     </div>
                   ) : (
@@ -529,7 +570,7 @@ export default function BillingPage() {
           }}>
             {[
               { icon: "🔒", text: "Cifrado SSL" },
-              { icon: "💳", text: "Pagos seguros y cifrados" },
+              { icon: "💳", text: `Suscripción mensual gestionada por ${providerLabel}` },
               { icon: "↩️", text: "Gestiona tu suscripción cuando quieras" },
             ].map((item, i) => (
               <div key={i} style={{

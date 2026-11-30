@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { cacheGet, cacheSet } from '@/src/lib/cache';
 import { getStockData, getStockNews } from '../../../src/services/yahooFinance';
 import { analyzeStock } from '../../../src/services/stockAnalysis';
 import { getAllSourceData, mergeWithYahooData } from '../../../src/services/dataSources';
@@ -9,10 +12,32 @@ import { enrichStockData, extractFinancialMetrics, extractFinnhubMetrics } from 
 
 export const dynamic = 'force-dynamic';
 
+const FREE_DAILY_ANALYSIS_LIMIT = 5;
+
 function jsonResponse(data: any, status = 200) {
   const res = NextResponse.json(data, { status });
   res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   return res;
+}
+
+async function enforceFreeAnalysisLimit(request: NextRequest) {
+  const session = await getServerSession(authOptions);
+  const plan = String((session?.user as any)?.plan || 'free').toLowerCase();
+  if (plan !== 'free') return null;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || request.headers.get('x-real-ip')
+    || 'anonymous';
+  const key = `free-analysis:${session?.user?.id || ip}:${today}`;
+  const count = Number(await cacheGet<number>(key) || 0);
+  if (count >= FREE_DAILY_ANALYSIS_LIMIT) {
+    return jsonResponse({ error: 'Límite diario de 5 análisis gratuitos alcanzado.', code: 'DAILY_LIMIT' }, 429);
+  }
+
+  const ttl = Math.max(60, Math.ceil((new Date(`${today}T23:59:59.999Z`).getTime() - Date.now()) / 1000));
+  await cacheSet(key, count + 1, ttl);
+  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -48,6 +73,9 @@ export async function GET(request: NextRequest) {
   }
 
   const sym = symbol.toUpperCase();
+
+  const limitResponse = await enforceFreeAnalysisLimit(request);
+  if (limitResponse) return limitResponse;
 
   try {
     const [data, enrichment, yahooNews] = await Promise.all([

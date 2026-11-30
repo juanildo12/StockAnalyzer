@@ -4,10 +4,11 @@ import ThemeWrapper from '@/src/components/ThemeWrapper';
 import { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import SiteFooter from '@/components/SiteFooter';
 
 export const metadata: Metadata = {
   title: 'Prospector — AI Stock Analysis',
-  description: 'AI-powered stock analysis with institutional-grade signals',
+  description: 'Herramientas educativas de análisis de acciones con IA, screeners y simuladores.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -280,6 +281,7 @@ export default function RootLayout({
               <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
                 {children}
               </Suspense>
+              <SiteFooter />
             </ThemeWrapper>
           </Providers>
         </ThemeProvider>
