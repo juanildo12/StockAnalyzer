@@ -29,7 +29,7 @@ import { PROFILES, isTraderProfile } from '@/src/lib/navigation/profiles';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey', 'ripHistorical'] });
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([promise, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
@@ -636,7 +636,7 @@ const CACHE_TTL = 15 * 60 * 1000; // 15 min (solo si el cliente no manda ?exclud
 const MIN_PICK_SCORE = 80; // pick titular: solo A / A+
 const FOCUS_MIN_SCORE = 70; // focus list: B+ o mejor
 const FOCUS_SIZE = 5;
-const SCAN_CACHE_KEY = 'trade-picks:scan:candidates:v4'; // v4: candidatos CALL + PUT (bias)
+const SCAN_CACHE_KEY = 'trade-picks:scan:candidates:v5'; // v5: fuerza recálculo tras subir maxDuration
 const SCAN_CACHE_TTL = 15 * 60; // 15 min en Redis: picks intradía frescos
 
 // ── Filtro USA-only ─────────────────────────────────────────────────────────
