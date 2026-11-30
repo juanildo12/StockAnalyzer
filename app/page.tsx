@@ -583,17 +583,17 @@ export default function Home() {
   // Perfil de trading: se guarda en localStorage + cookie (sin migraciones).
   const profileInitRef = useRef(false);
   useEffect(() => {
-    if (profileInitRef.current) return;
+    if (profileInitRef.current || status === 'loading') return;
     profileInitRef.current = true;
     const stored = readStoredProfile();
-    setProfile(stored);
-    setProfileLoaded(true);
     if (stored) {
+      setProfile(stored);
       const plan = (session?.user as any)?.plan || 'free';
       const next = defaultViewForProfile(stored, plan);
       setView((prev) => (profileHasView(stored, prev) ? prev : next as AppView));
     }
-  }, [session]);
+    setProfileLoaded(true);
+  }, [session, status]);
 
   const applyProfile = (p: TraderProfile) => {
     storeProfile(p);
@@ -905,6 +905,13 @@ export default function Home() {
     const sym = (symToSearch || symbol).trim().toUpperCase();
     if (!sym) return;
 
+    // Un visitante puede probar el análisis sin pasar antes por el onboarding.
+    // El perfil por defecto solo organiza la navegación; puede cambiarlo luego.
+    if (!profile) {
+      setProfile('swing');
+      setShowProfilePicker(false);
+    }
+
     const today = new Date().toISOString().slice(0, 10);
     const plan = String((session?.user as any)?.plan || 'free').toLowerCase();
     const isFreePlan = plan === 'free';
@@ -958,6 +965,10 @@ export default function Home() {
     const urlSymbol = searchParams?.get('symbol');
     if (urlSymbol && view === 'analyzer') {
       const upperSymbol = urlSymbol.toUpperCase();
+      if (!profile) {
+        setProfile('swing');
+        setShowProfilePicker(false);
+      }
       if (upperSymbol !== symbol) {
         setSymbol(upperSymbol);
       }
@@ -1120,7 +1131,7 @@ export default function Home() {
           <LandingHero
             symbol={symbol}
             onSymbolChange={(s) => { setSymbol(s); setShowSuggestions(true); fetchSuggestions(s); }}
-            onSearch={() => searchStock()}
+            onSearch={(sym) => searchStock(sym)}
             loading={loading}
             dailyAnalysisCount={dailyAnalysisCount}
             userPlan={(session?.user as any)?.plan || 'free'}
@@ -1289,7 +1300,7 @@ export default function Home() {
                   setShowSuggestions(true);
                   fetchSuggestions(s);
                 }}
-                onSearch={() => searchStock()}
+                onSearch={(sym) => searchStock(sym)}
                 loading={loading}
                 dailyAnalysisCount={dailyAnalysisCount}
                 userPlan={(session?.user as any)?.plan || 'free'}

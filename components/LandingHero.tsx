@@ -13,7 +13,7 @@ import {
 export interface LandingHeroProps {
   symbol: string;
   onSymbolChange: (s: string) => void;
-  onSearch: () => void;
+  onSearch: (symbol?: string) => void;
   loading: boolean;
   dailyAnalysisCount: number;
   userPlan: string;
@@ -108,12 +108,12 @@ export default function LandingHero(props: LandingHeroProps) {
   const selectSuggestion = (ticker: string) => {
     onSymbolChange(ticker);
     onShowSuggestions(false);
-    onSearch();
+    onSearch(ticker);
   };
 
   const selectTicker = (ticker: string) => {
     onSymbolChange(ticker);
-    onSearch();
+    onSearch(ticker);
   };
 
   return (
