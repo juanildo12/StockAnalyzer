@@ -64,16 +64,16 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
     {
       section: 'core',
       items: [
-        { view: 'briefing', label: 'Briefing', badge: 'PRO', minPlan: 'pro' },
+        { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
-        { view: 'screener', label: 'Screener', badge: 'PRO', minPlan: 'pro' },
-        { view: 'catalysts', label: 'Catalizadores', badge: 'PRO', minPlan: 'pro' },
+        { view: 'screener', label: 'Screener' },
+        { view: 'catalysts', label: 'Catalizadores' },
       ],
     },
     {
       section: 'trading',
       items: [
-        { view: 'trade-picks', label: 'Trade Picks', badge: 'PRO', minPlan: 'pro' },
+        { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
         { view: 'algo-alerts', label: 'Algo Alerts', badge: 'PRO', minPlan: 'pro' },
         { view: 'options', label: 'Opciones', badge: 'ELITE', minPlan: 'elite' },
@@ -100,17 +100,17 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
     {
       section: 'core',
       items: [
-        { view: 'briefing', label: 'Briefing', badge: 'PRO', minPlan: 'pro' },
+        { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
         { view: 'dashboard', label: 'Dashboard', badge: 'PRO', minPlan: 'pro' },
-        { view: 'screener', label: 'Screener', badge: 'PRO', minPlan: 'pro' },
-        { view: 'catalysts', label: 'Catalizadores', badge: 'PRO', minPlan: 'pro' },
+        { view: 'screener', label: 'Screener' },
+        { view: 'catalysts', label: 'Catalizadores' },
       ],
     },
     {
       section: 'trading',
       items: [
-        { view: 'trade-picks', label: 'Trade Picks', badge: 'PRO', minPlan: 'pro' },
+        { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
         { view: 'gamma-screener', label: 'Gamma Screener', badge: 'ELITE', minPlan: 'elite' },
         { view: 'options', label: 'Opciones', badge: 'ELITE', minPlan: 'elite' },
@@ -137,11 +137,11 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
     {
       section: 'core',
       items: [
-        { view: 'briefing', label: 'Briefing', badge: 'PRO', minPlan: 'pro' },
+        { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
         { view: 'dashboard', label: 'Dashboard', badge: 'PRO', minPlan: 'pro' },
-        { view: 'screener', label: 'Screener', badge: 'PRO', minPlan: 'pro' },
-        { view: 'catalysts', label: 'Catalizadores', badge: 'PRO', minPlan: 'pro' },
+        { view: 'screener', label: 'Screener' },
+        { view: 'catalysts', label: 'Catalizadores' },
       ],
     },
     {
@@ -176,7 +176,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'market-pulse', label: 'Market Pulse' },
         { view: 'dashboard', label: 'Dashboard', badge: 'PRO', minPlan: 'pro' },
-        { view: 'catalysts', label: 'Catalizadores', badge: 'PRO', minPlan: 'pro' },
+        { view: 'catalysts', label: 'Catalizadores' },
       ],
     },
     {

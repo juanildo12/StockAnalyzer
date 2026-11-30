@@ -5,6 +5,7 @@ import { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import SiteFooter from '@/components/SiteFooter';
+import SupportChat from '@/components/SupportChat';
 
 export const metadata: Metadata = {
   title: 'Prospector — AI Stock Analysis',
@@ -286,6 +287,7 @@ export default function RootLayout({
           </Providers>
         </ThemeProvider>
         <Analytics />
+        <SupportChat />
         <script
           dangerouslySetInnerHTML={{
             __html: `

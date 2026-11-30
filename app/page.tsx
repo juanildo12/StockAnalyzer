@@ -48,8 +48,9 @@ import {
   type TraderProfile,
 } from '@/src/lib/navigation/profiles';
 import { colors as C, radius as R, font as F, spacing as S, shadow, transition as T } from '@/src/utils/webTheme';
+import { FREE_DAILY_LIMITS } from '@/src/lib/freeLimits';
 
-const FREE_ANALYSIS_LIMIT = 5;
+const FREE_ANALYSIS_LIMIT = FREE_DAILY_LIMITS.analysis;
 const DAILY_ANALYSIS_KEY = 'prospector_daily_analyses';
 
 function readDailyAnalysisCount(date: string): number {

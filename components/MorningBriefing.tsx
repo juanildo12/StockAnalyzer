@@ -496,7 +496,10 @@ export default function MorningBriefing({ onSelectStock, userPlan = 'free' }: Mo
       const timeout = setTimeout(() => controller.abort(), 25000);
       const res = await fetch(`/api/morning-briefing?t=${Date.now()}`, { signal: controller.signal });
       clearTimeout(timeout);
-      if (!res.ok) throw new Error('Error loading briefing');
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        throw new Error(err?.error || 'Error loading briefing');
+      }
       const json = await res.json();
       setData(json);
     } catch (err: any) {

@@ -127,9 +127,9 @@ describe('helpers', () => {
   });
 
   it('la vista por defecto cae a Inicio si el plan no da acceso', () => {
-    // free no llega a Trade Picks (PRO) ni a Value Investing (ELITE)
-    expect(defaultViewForProfile('day', 'free')).toBe('analyzer');
-    expect(defaultViewForProfile('swing', 'free')).toBe('analyzer');
+    // free tiene Trade Picks limitado, pero no Value Investing (ELITE)
+    expect(defaultViewForProfile('day', 'free')).toBe('trade-picks');
+    expect(defaultViewForProfile('swing', 'free')).toBe('trade-picks');
     expect(defaultViewForProfile('position', 'free')).toBe('analyzer');
     expect(defaultViewForProfile('day', 'pro')).toBe('trade-picks');
     expect(defaultViewForProfile('swing', 'pro')).toBe('trade-picks');

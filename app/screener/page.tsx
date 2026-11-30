@@ -93,8 +93,8 @@ export default function ScreenerPage() {
     setError('');
     try {
       const res = await fetch(`/api/screener/fundamental?t=${Date.now()}`);
-      if (!res.ok) throw new Error('Error loading screener');
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || 'Error loading screener');
       setFundamentalData(json);
       const date = json.date || new Date().toISOString().split('T')[0];
       setLastFetchDate(date);

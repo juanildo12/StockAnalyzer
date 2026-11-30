@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import {
+  freeQuotaDay,
+  freeQuotaKey,
+  FREE_QUOTA_TTL_SECONDS,
+  matchFreeQuota,
+  type FreeQuotaRule,
+} from "@/src/lib/freeLimits";
 
 // ─── Plan hierarchy: free(0) → pro(1) → elite(2) → enterprise(3) ───────────
 const PLAN_HIERARCHY: Record<string, number> = {
@@ -39,9 +46,12 @@ const PLAN_ROUTES: Record<string, string[]> = {
     "/api/v1/screener",
     "/api/ai-coach",
     "/api/backtest",
-    "/api/morning-briefing",
-    "/api/screener",
-    "/api/trade-picks",
+    "/api/screener/breakout",
+    "/api/screener/classification",
+    "/api/screener/classify",
+    "/api/screener/detail",
+    "/api/screener/rankings",
+    "/api/screener/top-weekly",
     "/api/pro-signals",
     "/api/prospect-pick",
   ],
@@ -75,6 +85,28 @@ function getRequiredPlan(pathname: string): string | null {
     }
   }
   return best;
+}
+
+function freeQuotaResponse(rule: FreeQuotaRule, used: number) {
+  return NextResponse.json(
+    {
+      error: "Límite diario del plan Free alcanzado",
+      code: "FREE_DAILY_LIMIT",
+      message: `Alcanzaste el límite diario de ${rule.limit} ${rule.label} del plan Free. Actualiza a Pro para continuar.`,
+      required: "pro",
+      current: "free",
+      limit: rule.limit,
+      used,
+      upgradeUrl: "/settings/billing",
+    },
+    {
+      status: 429,
+      headers: {
+        "X-Free-Quota-Limit": String(rule.limit),
+        "X-Free-Quota-Remaining": "0",
+      },
+    }
+  );
 }
 
 function planGateResponse(plan: string, userPlan: string, anonymous: boolean) {
@@ -245,11 +277,39 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // ─── Free daily quotas ───────────────────────────────────────────────────
+  let freeQuotaLimit: number | null = null;
+  let freeQuotaRemaining: number | null = null;
+
+  if (userLevel === 0) {
+    const quota = matchFreeQuota(pathname);
+    const isBatchStockFetch =
+      quota?.bucket === "analysis" && req.nextUrl.searchParams.has("symbols");
+    if (quota && !isBatchStockFetch) {
+      freeQuotaLimit = quota.limit;
+      if (redis) {
+        try {
+          const key = freeQuotaKey(userId, freeQuotaDay(), quota.bucket);
+          const used = await redis.incr(key);
+          if (used === 1) await redis.expire(key, FREE_QUOTA_TTL_SECONDS);
+          freeQuotaRemaining = Math.max(0, quota.limit - used);
+          if (used > quota.limit) return freeQuotaResponse(quota, used);
+        } catch (err) {
+          console.error("[Middleware] Free quota error:", err);
+        }
+      }
+    }
+  }
+
   // ─── Add headers ─────────────────────────────────────────────────────────
   const response = NextResponse.next();
   response.headers.set("X-RateLimit-Limit", rlLimit.toString());
   response.headers.set("X-RateLimit-Remaining", remaining.toString());
   response.headers.set("X-User-Plan", userPlan);
+  if (freeQuotaLimit !== null) {
+    response.headers.set("X-Free-Quota-Limit", String(freeQuotaLimit));
+    response.headers.set("X-Free-Quota-Remaining", String(freeQuotaRemaining ?? 0));
+  }
 
   return response;
 }

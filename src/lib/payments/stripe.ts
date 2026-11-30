@@ -29,8 +29,9 @@ export const PLANS = {
     whopVariantId: null,
     features: [
       "5 stock scores/day",
-      "Morning briefing (30min delay)",
-      "Basic screener",
+      "5 trade picks scans/day",
+      "5 morning briefings/day",
+      "5 basic screener runs/day",
       "3 watchlist slots",
       "2 price alerts",
       "Market overview",
