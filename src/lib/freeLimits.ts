@@ -5,6 +5,15 @@ export const FREE_DAILY_LIMITS = {
   tradePicks: 5,
 } as const;
 
+export type FreeQuotaBucketKey = keyof typeof FREE_DAILY_LIMITS;
+
+export const FREE_QUOTA_LABELS: Record<FreeQuotaBucketKey, string> = {
+  analysis: 'Análisis',
+  screener: 'Screener',
+  briefing: 'Briefing',
+  tradePicks: 'Picks',
+};
+
 export interface FreeQuotaRule {
   bucket: keyof typeof FREE_DAILY_LIMITS;
   prefix: string;

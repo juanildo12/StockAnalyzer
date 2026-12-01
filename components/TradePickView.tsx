@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { colors as C, radius as R } from '@/src/utils/webTheme';
 import { computePremiumRiskBenefit, contractsForRisk } from '@/src/lib/options/tradeRisk';
 import { PROFILES, type TraderProfile } from '@/src/lib/navigation/profiles';
+import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
 import GammaLevelsPanel from './GammaLevelsPanel';
 
 interface ContractData {
@@ -424,7 +425,11 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
       ));
       const res = await fetch(`/api/trade-picks/scan?bias=${bias}&profile=${profile}&exclude=${encodeURIComponent(excludedToday.join(','))}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Scan failed');
+      if (!res.ok) {
+        handleFreeQuotaResponse(res, data);
+        throw new Error(data.error || 'Scan failed');
+      }
+      handleFreeQuotaResponse(res);
 
       const genAt = data.generatedAt || new Date().toISOString();
       setRegime(data.regime || null);

@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import SiteFooter from '@/components/SiteFooter';
 import SupportChat from '@/components/SupportChat';
+import FreeQuotaModal from '@/components/FreeQuotaModal';
 
 export const metadata: Metadata = {
   title: 'Prospector — AI Stock Analysis',
@@ -288,6 +289,7 @@ export default function RootLayout({
         </ThemeProvider>
         <Analytics />
         <SupportChat />
+        <FreeQuotaModal />
         <script
           dangerouslySetInnerHTML={{
             __html: `

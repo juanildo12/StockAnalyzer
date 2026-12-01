@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { colors as C, radius as R, font as F } from '@/src/utils/webTheme';
 import ThinkingOrbLoader from '@/src/components/ThinkingOrbLoader';
+import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
 
 function ScreenerLoading() {
   return (
@@ -94,7 +95,11 @@ export default function ScreenerPage() {
     try {
       const res = await fetch(`/api/screener/fundamental?t=${Date.now()}`);
       const json = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(json?.error || 'Error loading screener');
+      if (!res.ok) {
+        handleFreeQuotaResponse(res, json);
+        throw new Error(json?.error || 'Error loading screener');
+      }
+      handleFreeQuotaResponse(res);
       setFundamentalData(json);
       const date = json.date || new Date().toISOString().split('T')[0];
       setLastFetchDate(date);

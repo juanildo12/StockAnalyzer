@@ -8,6 +8,7 @@ import ScoreBar from '@/src/components/ui/ScoreBar';
 import { SkeletonBriefing } from '@/src/components/ui/Skeleton';
 import EmptyState from '@/src/components/ui/EmptyState';
 import ThinkingOrbLoader from '@/src/components/ThinkingOrbLoader';
+import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -498,8 +499,10 @@ export default function MorningBriefing({ onSelectStock, userPlan = 'free' }: Mo
       clearTimeout(timeout);
       if (!res.ok) {
         const err = await res.json().catch(() => null);
+        handleFreeQuotaResponse(res, err);
         throw new Error(err?.error || 'Error loading briefing');
       }
+      handleFreeQuotaResponse(res);
       const json = await res.json();
       setData(json);
     } catch (err: any) {

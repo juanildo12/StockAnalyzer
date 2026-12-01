@@ -251,6 +251,7 @@ export async function middleware(req: NextRequest) {
       pathname.startsWith("/api/signal") ||
       pathname.startsWith("/api/market") ||
       pathname === "/api/health" ||
+      pathname.startsWith("/api/free-quota") ||
       pathname.startsWith("/api/search") ||
       pathname.startsWith("/api/calendar") ||
       pathname.startsWith("/api/catalysts") ||

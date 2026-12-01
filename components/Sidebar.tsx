@@ -11,6 +11,7 @@ import {
 import { colors as C, radius as R, font as F, spacing as S, transition as T } from '@/src/utils/webTheme';
 import { useTheme } from '@/src/components/ThemeProvider';
 import { ProfileSwitcher } from './ProfileSelector';
+import FreeQuotaMeter from './FreeQuotaMeter';
 import {
   PROFILE_NAV,
   SECTION_LABELS,
@@ -295,6 +296,8 @@ export default function Sidebar({
           </div>
         ))}
       </nav>
+
+      {userPlan === 'free' && <FreeQuotaMeter plan={userPlan} />}
 
       {/* Plan badge + Upgrade CTA */}
       {userPlan === 'free' && (

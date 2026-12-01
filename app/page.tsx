@@ -36,6 +36,8 @@ import CatalystPanel from '@/components/CatalystPanel';
 import OptionsStrategySimulator from '@/components/OptionsStrategySimulator';
 import LandingHero from '@/components/LandingHero';
 import OnboardingModal from '@/components/OnboardingModal';
+import FreeQuotaMeter from '@/components/FreeQuotaMeter';
+import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
 import ThinkingOrbLoader, { InlineOrbLoader } from '@/src/components/ThinkingOrbLoader';
 import { ProfileWelcome, readStoredProfile, storeProfile } from '@/components/ProfileSelector';
 import {
@@ -930,9 +932,11 @@ export default function Home() {
       const res = await fetch(`/api/stock?symbol=${sym}`);
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Error fetching data');
+        const err = await res.json().catch(() => null);
+        handleFreeQuotaResponse(res, err);
+        throw new Error(err?.error || 'Error fetching data');
       }
+      handleFreeQuotaResponse(res);
 
       const json = await res.json();
 
@@ -979,7 +983,9 @@ export default function Home() {
           try {
             const res = await fetch(`/api/stock?symbol=${encodeURIComponent(upperSymbol)}`);
             const json = await res.json();
+            handleFreeQuotaResponse(res, json);
             if (cancelled) return;
+            if (!res.ok) throw new Error(json?.error || 'Error fetching data');
             if (!json.quote) throw new Error('Symbol not found');
             setData({
               quote: json.quote, summary: json.summary,
@@ -1239,6 +1245,7 @@ export default function Home() {
                 );
               })}
             </div>
+            <FreeQuotaMeter plan={(session?.user as any)?.plan || 'free'} />
             {(() => {
               const mobileUserPlan = (session?.user as any)?.plan || 'free';
               const planLevel: Record<string, number> = { free: 0, pro: 1, elite: 2, enterprise: 3 };
