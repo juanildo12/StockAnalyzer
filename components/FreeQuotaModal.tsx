@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { colors as C, radius as R, font as F, spacing as S } from '@/src/utils/webTheme';
 import {
   FREE_QUOTA_EXCEEDED_EVENT,
+  requestFreeQuotaRefresh,
   type FreeQuotaExceededDetail,
 } from '@/src/lib/freeQuotaClient';
 
@@ -17,6 +18,43 @@ export default function FreeQuotaModal() {
     };
     window.addEventListener(FREE_QUOTA_EXCEEDED_EVENT, onExceeded);
     return () => window.removeEventListener(FREE_QUOTA_EXCEEDED_EVENT, onExceeded);
+  }, []);
+
+  useEffect(() => {
+    const originalFetch = window.fetch;
+    if ((originalFetch as any).__prospectorFreeQuota) return;
+
+    const patched: typeof window.fetch = async (...args) => {
+      const res = await originalFetch(...args);
+      if (res.headers.get('X-Free-Quota-Limit')) requestFreeQuotaRefresh();
+
+      if (res.status === 429) {
+        let body: any = null;
+        try {
+          body = await res.clone().json();
+        } catch {
+          body = null;
+        }
+        if (body?.code === 'FREE_DAILY_LIMIT') {
+          window.dispatchEvent(new CustomEvent(FREE_QUOTA_EXCEEDED_EVENT, {
+            detail: {
+              message: body.message || body.error,
+              limit: typeof body.limit === 'number' ? body.limit : undefined,
+              label: body.label,
+              upgradeUrl: body.upgradeUrl || '/settings/billing',
+            } satisfies FreeQuotaExceededDetail,
+          }));
+        }
+      }
+
+      return res;
+    };
+
+    (patched as any).__prospectorFreeQuota = true;
+    window.fetch = patched;
+    return () => {
+      if (window.fetch === patched) window.fetch = originalFetch;
+    };
   }, []);
 
   if (!detail) return null;

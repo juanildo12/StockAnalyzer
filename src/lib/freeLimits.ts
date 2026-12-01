@@ -3,6 +3,7 @@ export const FREE_DAILY_LIMITS = {
   screener: 5,
   briefing: 5,
   tradePicks: 5,
+  advanced: 3,
 } as const;
 
 export type FreeQuotaBucketKey = keyof typeof FREE_DAILY_LIMITS;
@@ -12,6 +13,7 @@ export const FREE_QUOTA_LABELS: Record<FreeQuotaBucketKey, string> = {
   screener: 'Screener',
   briefing: 'Briefing',
   tradePicks: 'Picks',
+  advanced: 'Avanzado',
 };
 
 export interface FreeQuotaRule {
@@ -34,6 +36,44 @@ export function matchFreeQuota(pathname: string): FreeQuotaRule | null {
       (rule) => pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`)
     ) ?? null
   );
+}
+
+export const FREE_ADVANCED_PREFIXES = [
+  '/api/v1/ai',
+  '/api/v1/backtest',
+  '/api/v1/signals',
+  '/api/v1/options',
+  '/api/v1/options-chain',
+  '/api/v1/options-screener',
+  '/api/v1/screener',
+  '/api/v1/morning-briefing',
+  '/api/ai-coach',
+  '/api/backtest',
+  '/api/options',
+  '/api/options-sim',
+  '/api/options-screener',
+  '/api/gamma-screener',
+] as const;
+
+export function matchAdvancedFreeQuota(
+  pathname: string,
+  searchParams?: Pick<URLSearchParams, 'has' | 'get'>
+): FreeQuotaRule | null {
+  const prefix = FREE_ADVANCED_PREFIXES.find(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+  if (!prefix) return null;
+  if (
+    prefix === '/api/gamma-screener'
+    && searchParams?.has('symbols')
+    && searchParams.get('limit') === '1'
+  ) return null;
+  return {
+    bucket: 'advanced',
+    prefix,
+    limit: FREE_DAILY_LIMITS.advanced,
+    label: 'consultas avanzadas',
+  };
 }
 
 export function freeQuotaDay(now = new Date()): string {

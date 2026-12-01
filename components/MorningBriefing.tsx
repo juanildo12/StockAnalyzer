@@ -487,7 +487,7 @@ export default function MorningBriefing({ onSelectStock, userPlan = 'free' }: Mo
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const isPro = ['pro', 'elite', 'enterprise'].includes(userPlan);
+  const isPro = true;
 
   const fetchData = useCallback(async () => {
     try {

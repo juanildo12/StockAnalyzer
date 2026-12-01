@@ -89,8 +89,6 @@ const TECH_SIGNAL_ICON: Record<string, string> = {
   low: '▲', medium: '◆', high: '▼',
 };
 
-const PLAN_HIERARCHY: Record<string, number> = { free: 0, pro: 1, elite: 2, enterprise: 3 };
-
 const PRINCIPLE_KEYS = [
   'principle1', 'principle2', 'principle3', 'principle4', 'principle5',
   'principle6', 'principle7', 'principle8', 'principle9', 'principle10',
@@ -608,9 +606,8 @@ export default function StockDetailPanel({
           .filter((p): p is PrincipleResult => !!p);
         if (allPrinciples.length === 0) return null;
 
-        const isPro = PLAN_HIERARCHY[userPlan] >= 1;
-        const visiblePrinciples = isPro ? allPrinciples : allPrinciples.slice(0, 5);
-        const lockedPrinciples = isPro ? [] : allPrinciples.slice(5);
+        const visiblePrinciples = allPrinciples;
+        const lockedPrinciples: typeof allPrinciples = [];
         const favorableCount = allPrinciples.filter(p => p.isInDiscount).length;
         const visibleFavorable = visiblePrinciples.filter(p => p.isInDiscount).length;
         const pct = Math.round((favorableCount / allPrinciples.length) * 100);
@@ -834,8 +831,8 @@ export default function StockDetailPanel({
             style={{
               flex: 1, padding: `${S.sm} ${S.lg}`, borderRadius: R.md,
               border: 'none',
-              background: PLAN_HIERARCHY[userPlan] >= 1 ? C.gradientPrimary : `${C.accent20}`,
-              color: PLAN_HIERARCHY[userPlan] >= 1 ? '#fff' : C.textMuted,
+              background: C.gradientPrimary,
+              color: '#fff',
               fontSize: F.sizeSm, fontWeight: 700,
               cursor: 'pointer', fontFamily: F.family, transition: T.spring,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: S.sm,
@@ -844,7 +841,7 @@ export default function StockDetailPanel({
             onMouseOver={e => {
               e.currentTarget.style.opacity = '0.92';
               e.currentTarget.style.transform = 'translateY(-1px)';
-              if (PLAN_HIERARCHY[userPlan] >= 1) e.currentTarget.style.boxShadow = '0 4px 16px rgba(124, 58, 237, 0.35)';
+              e.currentTarget.style.boxShadow = '0 4px 16px rgba(124, 58, 237, 0.35)';
             }}
             onMouseOut={e => {
               e.currentTarget.style.opacity = '1';
@@ -854,11 +851,7 @@ export default function StockDetailPanel({
             onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.98)'; }}
             onMouseUp={e => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
           >
-            {PLAN_HIERARCHY[userPlan] >= 1 ? (
-              <>Análisis Completo <span style={{ fontSize: 14 }}>&rarr;</span></>
-            ) : (
-              <>🔒 Análisis Completo <span style={{ fontSize: F.sizeXs, opacity: 0.7 }}>(Pro)</span></>
-            )}
+            <>Análisis Completo <span style={{ fontSize: 14 }}>&rarr;</span></>
           </button>
         )}
         {onAddPortfolio && (

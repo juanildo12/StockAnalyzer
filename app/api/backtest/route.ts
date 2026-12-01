@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { runBacktest, STRATEGIES } from '@/src/services/backtest';
-import { PLAN_RANK } from '@/src/lib/navigation/profiles';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -13,25 +10,6 @@ const MAX_YEARS = 5;
 const VALID_STRATEGIES = new Set(STRATEGIES.map((s) => s.id));
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  }
-
-  const plan = String((session.user as any).plan || 'free').toLowerCase();
-  if ((PLAN_RANK[plan] ?? 0) < (PLAN_RANK.pro ?? 1)) {
-    return NextResponse.json(
-      {
-        error: 'Subscription required',
-        required: 'pro',
-        current: plan,
-        upgradeUrl: '/settings/billing',
-        message: 'El backtest engine es una función PRO.',
-      },
-      { status: 403 },
-    );
-  }
-
   try {
     const body = await req.json().catch(() => ({}));
 

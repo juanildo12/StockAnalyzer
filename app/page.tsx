@@ -2108,23 +2108,9 @@ export default function Home() {
       )}
 
       {view === 'ai-coach' && (
-        (['pro', 'elite', 'enterprise'].includes((session?.user as any)?.plan || 'free')) ? (
-          <div style={{ animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
-            <AICoach symbol={symbol} onAnalyzeSymbol={(sym) => setSymbol(sym)} />
-          </div>
-        ) : (
-          <div style={{ padding: '60px 20px', textAlign: 'center', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
-            <div style={{ width: '80px', height: '80px', borderRadius: R.full, background: `linear-gradient(135deg, #ff00ff15, #00d4ff15)`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', fontSize: '36px' }}>🤖</div>
-            <h2 style={{ color: C.textPrimary, fontSize: F.sizeHero, marginBottom: '8px' }}>AI Coach</h2>
-            <p style={{ color: C.textSecondary, fontSize: F.sizeLg, marginBottom: '8px' }}>Tu asistente personal de trading con AI</p>
-            <p style={{ color: C.textMuted, marginBottom: '24px', maxWidth: 400, margin: '0 auto 24px', lineHeight: 1.6 }}>
-              Recibe análisis en tiempo real, responde preguntas sobre acciones y mejora tus decisiones de inversión.
-            </p>
-            <button onClick={() => window.location.href = '/settings/billing'} style={{ padding: '12px 32px', borderRadius: '50px', border: 'none', background: `linear-gradient(135deg, #ff00ff, #00d4ff)`, color: C.textPrimary, fontWeight: '600', fontSize: '15px', cursor: 'pointer' }}>
-              Desbloquear con Pro — $49/mes
-            </button>
-          </div>
-        )
+        <div style={{ animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+          <AICoach symbol={symbol} onAnalyzeSymbol={(sym) => setSymbol(sym)} />
+        </div>
       )}
 
       {view === 'backtest' && (

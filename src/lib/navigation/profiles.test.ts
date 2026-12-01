@@ -130,7 +130,8 @@ describe('helpers', () => {
     // free tiene Trade Picks limitado, pero no Value Investing (ELITE)
     expect(defaultViewForProfile('day', 'free')).toBe('trade-picks');
     expect(defaultViewForProfile('swing', 'free')).toBe('trade-picks');
-    expect(defaultViewForProfile('position', 'free')).toBe('analyzer');
+    expect(defaultViewForProfile('position', 'free')).toBe('inversor-inteligente');
+    expect(defaultViewForProfile('longterm', 'free')).toBe('inversor-inteligente');
     expect(defaultViewForProfile('day', 'pro')).toBe('trade-picks');
     expect(defaultViewForProfile('swing', 'pro')).toBe('trade-picks');
     expect(defaultViewForProfile('position', 'elite')).toBe('inversor-inteligente');

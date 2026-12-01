@@ -5,6 +5,7 @@ import { Redis } from "@upstash/redis";
 import {
   freeQuotaDay,
   freeQuotaKey,
+  matchAdvancedFreeQuota,
   FREE_QUOTA_TTL_SECONDS,
   matchFreeQuota,
   type FreeQuotaRule,
@@ -222,6 +223,10 @@ export async function middleware(req: NextRequest) {
   }
 
   // ─── API Route Protection ────────────────────────────────────────────────
+  const requiredPlan = getRequiredPlan(pathname);
+  const freeAdvancedAccess =
+    userPlan === "free" && !!requiredPlan && requiredPlan !== "enterprise";
+
   if (pathname.startsWith("/api/v1/")) {
     const isPublicV1 =
       pathname.startsWith("/api/v1/stock") ||
@@ -231,12 +236,11 @@ export async function middleware(req: NextRequest) {
       pathname.startsWith("/api/v1/algo-alerts") ||
       pathname === "/api/v1/jobs";
 
-    const requiredPlan = getRequiredPlan(pathname);
-    if (requiredPlan && userLevel < (PLAN_HIERARCHY[requiredPlan] || 0)) {
+    if (requiredPlan && userLevel < (PLAN_HIERARCHY[requiredPlan] || 0) && !freeAdvancedAccess) {
       return planGateResponse(requiredPlan, userPlan, !token);
     }
 
-    if (!isPublicV1 && !token) {
+    if (!isPublicV1 && !token && !freeAdvancedAccess) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
@@ -266,17 +270,26 @@ export async function middleware(req: NextRequest) {
       pathname.startsWith("/api/market-pulse") ||
       pathname.startsWith("/api/weekly-summary") ||
       pathname.startsWith("/api/trade-journal") ||
-      pathname.startsWith("/api/squeeze");
+      pathname.startsWith("/api/squeeze") ||
+      pathname.startsWith("/api/gamma-levels") ||
+      pathname.startsWith("/api/gamma-screener") ||
+      pathname.startsWith("/api/options") ||
+      pathname.startsWith("/api/options-chain") ||
+      pathname.startsWith("/api/options-sim") ||
+      pathname.startsWith("/api/options-screener") ||
+      pathname.startsWith("/api/pro-signals") ||
+      pathname.startsWith("/api/prospect-pick") ||
+      pathname.startsWith("/api/ai-coach") ||
+      pathname.startsWith("/api/backtest");
 
-    if (!publicLegacy && !token) {
+    if (!publicLegacy && !token && !freeAdvancedAccess) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
       );
     }
 
-    const requiredPlan = getRequiredPlan(pathname);
-    if (requiredPlan && userLevel < (PLAN_HIERARCHY[requiredPlan] || 0)) {
+    if (requiredPlan && userLevel < (PLAN_HIERARCHY[requiredPlan] || 0) && !freeAdvancedAccess) {
       return planGateResponse(requiredPlan, userPlan, !token);
     }
   }
@@ -286,7 +299,8 @@ export async function middleware(req: NextRequest) {
   let freeQuotaRemaining: number | null = null;
 
   if (userLevel === 0) {
-    const quota = matchFreeQuota(pathname);
+    const quota = matchFreeQuota(pathname)
+      ?? matchAdvancedFreeQuota(pathname, req.nextUrl.searchParams);
     const isBatchStockFetch =
       quota?.bucket === "analysis" && req.nextUrl.searchParams.has("symbols");
     if (quota && !isBatchStockFetch) {

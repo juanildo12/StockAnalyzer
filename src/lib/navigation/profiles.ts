@@ -75,15 +75,15 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'algo-alerts', label: 'Algo Alerts', badge: 'PRO', minPlan: 'pro' },
-        { view: 'options', label: 'Opciones', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'options-sim', label: 'Sim. Opciones', badge: 'ELITE', minPlan: 'elite' },
+        { view: 'algo-alerts', label: 'Algo Alerts' },
+        { view: 'options', label: 'Opciones' },
+        { view: 'options-sim', label: 'Sim. Opciones' },
       ],
     },
     {
       section: 'analysis',
       items: [
-        { view: 'ai-coach', label: 'AI Coach', badge: 'PRO', minPlan: 'pro' },
+        { view: 'ai-coach', label: 'AI Coach' },
       ],
     },
     {
@@ -102,7 +102,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
-        { view: 'dashboard', label: 'Dashboard', badge: 'PRO', minPlan: 'pro' },
+        { view: 'dashboard', label: 'Dashboard' },
         { view: 'screener', label: 'Screener' },
         { view: 'catalysts', label: 'Catalizadores' },
       ],
@@ -112,16 +112,16 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'gamma-screener', label: 'Gamma Screener', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'options', label: 'Opciones', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'options-sim', label: 'Sim. Opciones', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'backtest', label: 'Backtest', badge: 'PRO', minPlan: 'pro' },
+        { view: 'gamma-screener', label: 'Gamma Screener' },
+        { view: 'options', label: 'Opciones' },
+        { view: 'options-sim', label: 'Sim. Opciones' },
+        { view: 'backtest', label: 'Backtest' },
       ],
     },
     {
       section: 'analysis',
       items: [
-        { view: 'ai-coach', label: 'AI Coach', badge: 'PRO', minPlan: 'pro' },
+        { view: 'ai-coach', label: 'AI Coach' },
       ],
     },
     {
@@ -139,7 +139,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
-        { view: 'dashboard', label: 'Dashboard', badge: 'PRO', minPlan: 'pro' },
+        { view: 'dashboard', label: 'Dashboard' },
         { view: 'screener', label: 'Screener' },
         { view: 'catalysts', label: 'Catalizadores' },
       ],
@@ -148,17 +148,17 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'trading',
       items: [
         { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'gamma-screener', label: 'Gamma Screener', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'options', label: 'Opciones', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'backtest', label: 'Backtest', badge: 'PRO', minPlan: 'pro' },
+        { view: 'gamma-screener', label: 'Gamma Screener' },
+        { view: 'options', label: 'Opciones' },
+        { view: 'backtest', label: 'Backtest' },
       ],
     },
     {
       section: 'analysis',
       items: [
-        { view: 'ai-coach', label: 'AI Coach', badge: 'PRO', minPlan: 'pro' },
-        { view: 'inversor-inteligente', label: 'Value Investing', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'classification', label: 'Clasificación', badge: 'PRO', minPlan: 'pro' },
+        { view: 'ai-coach', label: 'AI Coach' },
+        { view: 'inversor-inteligente', label: 'Value Investing' },
+        { view: 'classification', label: 'Clasificación' },
       ],
     },
     {
@@ -175,7 +175,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'core',
       items: [
         { view: 'market-pulse', label: 'Market Pulse' },
-        { view: 'dashboard', label: 'Dashboard', badge: 'PRO', minPlan: 'pro' },
+        { view: 'dashboard', label: 'Dashboard' },
         { view: 'catalysts', label: 'Catalizadores' },
       ],
     },
@@ -183,16 +183,16 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'trading',
       items: [
         { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'options', label: 'Opciones', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'backtest', label: 'Backtest', badge: 'PRO', minPlan: 'pro' },
+        { view: 'options', label: 'Opciones' },
+        { view: 'backtest', label: 'Backtest' },
       ],
     },
     {
       section: 'analysis',
       items: [
-        { view: 'ai-coach', label: 'AI Coach', badge: 'PRO', minPlan: 'pro' },
-        { view: 'inversor-inteligente', label: 'Value Investing', badge: 'ELITE', minPlan: 'elite' },
-        { view: 'classification', label: 'Clasificación', badge: 'PRO', minPlan: 'pro' },
+        { view: 'ai-coach', label: 'AI Coach' },
+        { view: 'inversor-inteligente', label: 'Value Investing' },
+        { view: 'classification', label: 'Clasificación' },
       ],
     },
     {

@@ -317,7 +317,7 @@ export default function LandingHero(props: LandingHeroProps) {
               marginTop: '8px', textAlign: 'center',
               animation: 'fadeInUp 0.3s ease 0.25s both',
             }}>
-              {dailyAnalysisCount} de 5 analisis gratuitos hoy
+              {dailyAnalysisCount} de 5 análisis completos gratis hoy
             </p>
           )}
 
@@ -444,9 +444,10 @@ export default function LandingHero(props: LandingHeroProps) {
                 Free
               </div>
               <div style={{ fontSize: F.sizeSm, color: C.textMuted, lineHeight: 1.8 }}>
-                5 analisis/dia<br />
-                Briefing<br />
-                Screener basico
+                5 análisis completos/día<br />
+                Briefing completo<br />
+                Screener completo<br />
+                3 consultas avanzadas/día
               </div>
             </div>
 

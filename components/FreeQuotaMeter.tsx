@@ -9,7 +9,7 @@ import {
   type FreeQuotaSnapshot,
 } from '@/src/lib/freeQuotaClient';
 
-const BUCKET_ORDER: FreeQuotaBucketKey[] = ['analysis', 'tradePicks', 'screener', 'briefing'];
+const BUCKET_ORDER: FreeQuotaBucketKey[] = ['analysis', 'tradePicks', 'screener', 'briefing', 'advanced'];
 
 interface FreeQuotaMeterProps {
   plan?: string;
