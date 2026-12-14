@@ -6,6 +6,7 @@ import Badge from '@/src/components/ui/Badge';
 import Button from '@/src/components/ui/Button';
 import ScoreBar from '@/src/components/ui/ScoreBar';
 import ThinkingOrbLoader from '@/src/components/ThinkingOrbLoader';
+import type { AlgoBreakoutDirection, AlgoBreakoutInfo } from '@/src/lib/alerts/algoAlertBreakout';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,10 @@ interface AlgoAlert {
   patternLabel: string;
   score: number;
   confidence: 'HIGH' | 'MEDIUM' | 'MODERATE';
+  direction: AlgoBreakoutDirection;
+  breakout: AlgoBreakoutInfo | null;
+  support: number;
+  resistance: number;
   entry: number;
   stopLoss: number;
   target1: number;
@@ -77,6 +82,12 @@ function getScoreColor(score: number): string {
 function AlertCard({ alert, rank, onSelect }: { alert: AlgoAlert; rank: number; onSelect: (sym: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   const cfg = PATTERN_CONFIG[alert.pattern] || PATTERN_CONFIG.volume_spike;
+  const breakout = alert.breakout;
+  const breakoutColor = breakout?.type === 'breakdown' ? C.negative : C.positive;
+  const breakoutBg = breakout?.type === 'breakdown' ? C.negativeBg : C.positiveBg;
+  const breakoutLabel = breakout
+    ? `${breakout.type === 'breakdown' ? 'BREAKDOWN ↓ bajo' : 'BREAKOUT ↑ sobre'} ${fmtPrice(breakout.level)}`
+    : null;
 
   return (
     <Card padding="0" hover glow={alert.confidence === 'HIGH'}>
@@ -106,6 +117,18 @@ function AlertCard({ alert, rank, onSelect }: { alert: AlgoAlert; rank: number; 
               }}>
                 {cfg.icon} {alert.patternLabel}
               </span>
+              {breakout && (
+                <span style={{
+                  fontSize: F.sizeXs, padding: '1px 7px', borderRadius: R.sm,
+                  background: breakoutBg, color: breakoutColor, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', gap: 4,
+                }}>
+                  {breakoutLabel}
+                  <span style={{ fontWeight: 500, opacity: 0.8 }}>
+                    {breakout.status === 'confirmed' ? 'confirmado' : `a ${breakout.distancePct.toFixed(1)}%`}
+                  </span>
+                </span>
+              )}
             </div>
             <div style={{ fontSize: F.sizeSm, color: C.textMuted, marginTop: 1 }}>
               {alert.name}
@@ -148,6 +171,13 @@ function AlertCard({ alert, rank, onSelect }: { alert: AlgoAlert; rank: number; 
           gap: S.xs, marginBottom: S.md,
         }}>
           <LevelCell label="ENTRY" value={fmtPrice(alert.entry)} color={C.accentLight} />
+          {breakout && (
+            <LevelCell
+              label={breakout.type === 'breakdown' ? 'BREAKDOWN' : 'BREAKOUT'}
+              value={`${breakout.type === 'breakdown' ? '↓' : '↑'} ${fmtPrice(breakout.level)}`}
+              color={breakoutColor}
+            />
+          )}
           <LevelCell label="TARGET 1" value={fmtPrice(alert.target1)} color={C.positive} />
           <LevelCell label="STOP LOSS" value={fmtPrice(alert.stopLoss)} color={C.negative} />
           <LevelCell label="R/R" value={`${alert.riskReward.toFixed(1)}:1`} color={alert.riskReward >= 2 ? C.positive : C.warning} />

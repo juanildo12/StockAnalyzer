@@ -146,6 +146,7 @@ export async function handleWhopWebhook(event: any): Promise<void> {
     : providerSubscriptionId
       ? await getSubscriptionByProvider(providerSubscriptionId)
       : null;
+  if ((existing?.status || "").toLowerCase() === "lifetime") return;
 
   const patch = buildWhopSubscriptionPatch(eventType, event, {
     existingPlan: existing?.plan,

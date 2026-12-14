@@ -11,6 +11,7 @@ import {
   creemUserEmail,
   creemUserId,
   mapCreemProductToPlan,
+  parseCreemLifetimeOrder,
   verifyCreemSignature,
 } from "@/src/lib/payments/creemMapping";
 import { resolvePlan } from "@/src/lib/plan";
@@ -145,6 +146,29 @@ describe("Creem helpers", () => {
         { id: "ch_1", product: { id: "prod_pro" } },
         { plans }
       )
+    ).toBeNull();
+  });
+
+  it("recognizes a matching Creem lifetime purchase", () => {
+    const event = {
+      eventType: "checkout.completed",
+      object: {
+        id: "ch_1",
+        product: { id: "prod_life" },
+        customer: { id: "cust_1", email: "Buyer@Example.com" },
+        order: { id: "ord_1" },
+        metadata: { app_user_id: "user_1", plan: "lifetime" },
+      },
+    };
+    expect(parseCreemLifetimeOrder(event, "prod_life")).toMatchObject({
+      userId: "user_1",
+      email: "buyer@example.com",
+      orderId: "ord_1",
+      productId: "prod_life",
+    });
+    expect(parseCreemLifetimeOrder(event, "prod_other")).toBeNull();
+    expect(
+      parseCreemLifetimeOrder({ ...event, eventType: "subscription.paid" }, "prod_life")
     ).toBeNull();
   });
 

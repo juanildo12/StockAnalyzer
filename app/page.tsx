@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useSession, signIn, signOut } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 import Sidebar from '@/components/Sidebar';
 import SectionSubnav from '@/components/SectionSubnav';
 import { 
@@ -29,15 +29,22 @@ import StockDetailPanel from '@/components/StockDetailPanel';
 import ValuationGauge from '@/components/ValuationGauge';
 import AlgoAlertsPanel from '@/components/AlgoAlertsPanel';
 import GammaScreenerView from '@/components/GammaScreenerView';
+import NearEmaView from '@/components/NearEmaView';
 import MarketPulseView from '@/components/MarketPulseView';
+import MarketInsightsView from '@/components/MarketInsightsView';
+import EpsValuationView from '@/components/EpsValuationView';
 import TradeJournalView from '@/components/TradeJournalView';
 import TradePickView from '@/components/TradePickView';
 import CatalystPanel from '@/components/CatalystPanel';
 import OptionsStrategySimulator from '@/components/OptionsStrategySimulator';
+import SpyTimingSystemView from '@/components/spyTiming/SpyTimingSystemView';
 import LandingHero from '@/components/LandingHero';
+import GuestAnalysisPreview from '@/components/GuestAnalysisPreview';
 import OnboardingModal from '@/components/OnboardingModal';
 import FreeQuotaMeter from '@/components/FreeQuotaMeter';
 import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
+import { trackBriefingView, trackFirstAnalysis, trackSignupError, trackSignupOnce, trackVisit } from '@/src/lib/analytics/client';
+import AuthModal from '@/components/AuthModal';
 import ThinkingOrbLoader, { InlineOrbLoader } from '@/src/components/ThinkingOrbLoader';
 import { ProfileWelcome, readStoredProfile, storeProfile } from '@/components/ProfileSelector';
 import {
@@ -47,6 +54,7 @@ import {
   SECTION_ORDER,
   defaultViewForProfile,
   profileHasView,
+  PLAN_RANK,
   type TraderProfile,
 } from '@/src/lib/navigation/profiles';
 import { colors as C, radius as R, font as F, spacing as S, shadow, transition as T } from '@/src/utils/webTheme';
@@ -528,7 +536,7 @@ type AppView =
   | 'options' | 'trade-validator' | 'tradestation' | 'screener' | 'dashboard'
   | 'ai-coach' | 'backtest' | 'inversor-inteligente' | 'trading-trainer'
   | 'algo-alerts' | 'trade-picks' | 'classification' | 'catalysts'
-  | 'options-sim' | 'gamma-screener' | 'market-pulse' | 'trade-journal';
+  | 'options-sim' | 'gamma-screener' | 'near-emas' | 'market-pulse' | 'market-insights' | 'eps-valuation' | 'trade-journal' | 'spy-timing';
 
 export default function Home() {
   const [symbol, setSymbol] = useState('');
@@ -556,6 +564,7 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width: 768px)');
   const searchParams = useSearchParams();
+  const guestPreviewRef = useRef<HTMLDivElement | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [watchlistPrices, setWatchlistPrices] = useState<{ [key: string]: { price: number; change: number; changePercent: number } }>({});
   const [showWatchlistModal, setShowWatchlistModal] = useState(false);
@@ -574,7 +583,31 @@ export default function Home() {
 
   const { data: session, status } = useSession();
 
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'signup' | 'login' | 'reset'>('signup');
+  const [authResetToken, setAuthResetToken] = useState<string | null>(null);
+  const [authCallbackUrl, setAuthCallbackUrl] = useState('/');
+
+  const openAuth = (mode: 'signup' | 'login' | 'reset' = 'signup', callbackUrl = '/') => {
+    setAuthMode(mode);
+    setAuthCallbackUrl(callbackUrl);
+    setMenuOpen(false);
+    setAuthOpen(true);
+  };
+
   useEffect(() => { setHasMounted(true); }, []);
+
+  useEffect(() => {
+    trackVisit();
+  }, []);
+
+  useEffect(() => {
+    trackSignupOnce(session?.user?.id);
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (view === 'briefing') trackBriefingView();
+  }, [view]);
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -612,11 +645,33 @@ export default function Home() {
 
   const handlePublicStart = () => {
     if (!session) {
-      void signIn('google', { callbackUrl: '/' });
+      openAuth('signup');
       return;
     }
     setShowProfilePicker(true);
   };
+
+  // Enlaces de reset (?reset=token) y errores de OAuth (?error=...) abren el modal.
+  useEffect(() => {
+    if (!hasMounted) return;
+    const reset = searchParams?.get('reset');
+    const err = searchParams?.get('error');
+    if (!reset && !err) return;
+    if (reset) {
+      setAuthResetToken(reset);
+      setAuthMode('reset');
+      setAuthOpen(true);
+    } else if (err) {
+      trackSignupError(err, 'google');
+      setAuthMode('login');
+      setAuthOpen(true);
+    }
+    try {
+      window.history.replaceState({}, '', window.location.pathname);
+    } catch {
+      // noop
+    }
+  }, [hasMounted, searchParams]);
 
   useEffect(() => {
     let active = true;
@@ -906,10 +961,12 @@ export default function Home() {
   const searchStock = async (symToSearch?: string) => {
     const sym = (symToSearch || symbol).trim().toUpperCase();
     if (!sym) return;
+    setSymbol(sym);
 
-    // Un visitante puede probar el análisis sin pasar antes por el onboarding.
-    // El perfil por defecto solo organiza la navegación; puede cambiarlo luego.
-    if (!profile) {
+    // Un visitante ve una vista previa real sin pasar por el login.
+    // El perfil solo se activa con sesión: así el análisis completo queda
+    // detrás de la cuenta y la landing puede mostrar el valor primero.
+    if (!profile && session) {
       setProfile('swing');
       setShowProfilePicker(false);
     }
@@ -952,6 +1009,7 @@ export default function Home() {
         informeDetail: json.informeDetail,
         fundamentals: json.fundamentals,
       });
+      trackFirstAnalysis({ symbol: sym, plan });
       if (isFreePlan) {
         const newCount = currentCount + 1;
         writeDailyAnalysisCount(today, newCount);
@@ -965,11 +1023,19 @@ export default function Home() {
   };
 
   useEffect(() => {
+    if (session || !(loading || error || data)) return;
+    const id = window.setTimeout(() => {
+      guestPreviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [session, loading, error, data]);
+
+  useEffect(() => {
     let cancelled = false;
     const urlSymbol = searchParams?.get('symbol');
-    if (urlSymbol && view === 'analyzer') {
+    if (urlSymbol && view === 'analyzer' && status !== 'loading') {
       const upperSymbol = urlSymbol.toUpperCase();
-      if (!profile) {
+      if (!profile && session) {
         setProfile('swing');
         setShowProfilePicker(false);
       }
@@ -992,6 +1058,7 @@ export default function Home() {
               technical: json.technical, recommendation: json.recommendation,
               informeDetail: json.informeDetail, fundamentals: json.fundamentals,
             });
+            trackFirstAnalysis({ symbol: upperSymbol });
           } catch (e: any) {
             if (!cancelled) setError(e.message);
           } finally {
@@ -1001,7 +1068,7 @@ export default function Home() {
       }
     }
     return () => { cancelled = true; };
-  }, [searchParams, view]);
+  }, [searchParams, view, status]);
 
   const addToPortfolio = async () => {
     if (!data || !addForm.shares) return;
@@ -1148,24 +1215,61 @@ export default function Home() {
             onShowSuggestions={setShowSuggestions}
             onGetStarted={handlePublicStart}
             isAuthenticated={!!session}
+            preview={!session && (loading || error || data) ? (
+              <div ref={guestPreviewRef}>
+                <GuestAnalysisPreview
+                  data={data}
+                  loading={loading}
+                  error={error}
+                  symbol={symbol || data?.quote?.symbol || 'AAPL'}
+                  onSignIn={() => openAuth('signup', `/?symbol=${encodeURIComponent(data?.quote?.symbol || symbol || 'AAPL')}`)}
+                />
+              </div>
+            ) : undefined}
           />
           <div style={{ textAlign: 'center', margin: '0 auto 40px', maxWidth: 640 }}>
-            <button
-              type="button"
-              onClick={handlePublicStart}
-              style={{
-                padding: '12px 26px', borderRadius: R.full, border: 'none',
-                background: C.gradientPrimary, color: '#fff',
-                fontSize: F.sizeBase, fontWeight: 700, cursor: 'pointer',
-              }}
-            >
-              {session ? 'Elegir mi perfil' : 'Continuar con Google'}
-            </button>
+            {session ? (
+              <button
+                type="button"
+                onClick={handlePublicStart}
+                style={{
+                  padding: '12px 26px', borderRadius: R.full, border: 'none',
+                  background: C.gradientPrimary, color: '#fff',
+                  fontSize: F.sizeBase, fontWeight: 700, cursor: 'pointer',
+                }}
+              >
+                Elegir mi perfil
+              </button>
+            ) : (
+              <>
+                <p style={{ fontSize: F.sizeBase, color: C.textSecondary, margin: '0 0 12px', lineHeight: 1.6 }}>
+                  Crea tu cuenta gratis para desbloquear el informe completo y el plan de gestión.
+                </p>
+                <button
+                  type="button"
+                  onClick={handlePublicStart}
+                  style={{
+                    padding: '12px 26px', borderRadius: R.full, border: 'none',
+                    background: C.gradientPrimary, color: '#fff',
+                    fontSize: F.sizeBase, fontWeight: 700, cursor: 'pointer',
+                  }}
+                >
+                  Crear cuenta gratis
+                </button>
+              </>
+            )}
             <p style={{ fontSize: F.sizeXs, color: C.textMuted, marginTop: 10, lineHeight: 1.6 }}>
               Acceso con Google. Sin tarjeta para explorar el plan Free.
             </p>
           </div>
           {showProfilePicker && <ProfileWelcome onSelect={applyProfile} />}
+          <AuthModal
+            open={authOpen}
+            initialMode={authMode}
+            resetToken={authResetToken}
+            callbackUrl={authCallbackUrl}
+            onClose={() => { setAuthOpen(false); setAuthResetToken(null); }}
+          />
         </div>
       </div>
     );
@@ -1173,6 +1277,13 @@ export default function Home() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', maxWidth: '100%', background: C.bg, color: C.textSecondary, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      <AuthModal
+        open={authOpen}
+        initialMode={authMode}
+        resetToken={authResetToken}
+        callbackUrl={authCallbackUrl}
+        onClose={() => { setAuthOpen(false); setAuthResetToken(null); }}
+      />
       {!isMobile && <Sidebar view={view} onViewChange={(v) => setView(v as AppView)} userPlan={(session?.user as any)?.plan || 'free'} userName={session?.user?.name || session?.user?.email?.split('@')[0] || 'User'} profile={profile} onProfileChange={applyProfile} />}
       <div style={{ flex: 1, minWidth: 0, width: '100%', maxWidth: '100%', marginLeft: isMobile ? 0 : 220, display: 'flex', flexDirection: 'column' }}>
       <header style={{ display: 'flex', alignItems: 'center', padding: '12px 24px', borderBottom: `1px solid ${C.border}`, background: C.bg, position: isMobile ? 'sticky' : undefined, top: 0, zIndex: isMobile ? 100 : undefined }}>
@@ -1203,7 +1314,7 @@ export default function Home() {
               <button onClick={() => signOut()} aria-label="Cerrar sesión" style={{ padding: '6px 12px', borderRadius: R.sm, border: `1px solid ${C.negative}`, background: 'transparent', color: C.negative, cursor: 'pointer', fontSize: F.sizeSm }}>Salir</button>
             </div>
           ) : (
-            <button onClick={() => signIn('google')} aria-label="Iniciar sesión con Google" style={{ padding: '8px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Iniciar sesión</button>
+            <button onClick={() => openAuth('signup')} aria-label="Crear cuenta gratis" style={{ padding: '8px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Crear cuenta</button>
           )}
         </div>
       </header>
@@ -1252,8 +1363,8 @@ export default function Home() {
               const userLevel = planLevel[mobileUserPlan] ?? 0;
               const MOBILE_ICONS: Record<string, string> = {
                 analyzer: '🏠', briefing: '📰', dashboard: '📈', screener: '🔎', catalysts: '⚡',
-                'trade-picks': '🎯', 'algo-alerts': '🤖', options: '🎯', 'options-sim': '🎛️',
-                'gamma-screener': '⚛️', 'market-pulse': '🧭', 'trade-journal': '📒', watchlist: '👁️', portfolio: '📁', backtest: '🧪',
+                'trade-picks': '🎯', 'algo-alerts': '🤖', 'spy-timing': '⏱️', options: '🎯', 'options-sim': '🎛️',
+                'gamma-screener': '⚛️', 'near-emas': '🌊', 'market-pulse': '🧭', 'market-insights': '💡', 'eps-valuation': '📈', 'trade-journal': '📒', watchlist: '👁️', portfolio: '📁', backtest: '🧪',
                 'ai-coach': '🤖', 'inversor-inteligente': '💰', classification: '🧪',
                 'trading-trainer': '🎮',
               };
@@ -1289,7 +1400,7 @@ export default function Home() {
                   <button onClick={() => { signOut(); setMenuOpen(false); }} aria-label="Cerrar sesión" style={{ padding: '8px 12px', borderRadius: R.sm, border: `1px solid ${C.negative}`, background: 'transparent', color: C.negative, cursor: 'pointer', fontSize: F.sizeSm }}>Salir</button>
                 </div>
               ) : (
-                <button onClick={() => { signIn('google'); setMenuOpen(false); }} aria-label="Iniciar sesión con Google" style={{ width: '100%', padding: '12px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Iniciar sesión</button>
+                <button onClick={() => openAuth('signup')} aria-label="Crear cuenta gratis" style={{ width: '100%', padding: '12px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Crear cuenta</button>
               )}
             </div>
           </div>
@@ -1510,7 +1621,7 @@ export default function Home() {
                 <h3 style={{ color: C.textPrimary, fontSize: F.sizeXl, marginBottom: '8px', fontWeight: 600 }}>Inicia sesión para ver tu portafolio</h3>
                 <p style={{ color: C.textMuted, fontSize: F.sizeBase, marginBottom: '24px', maxWidth: '320px', margin: '0 auto 24px', lineHeight: 1.6 }}>Tu portafolio se guardará en la nube y estará disponible en cualquier dispositivo</p>
                 <button
-                  onClick={() => signIn('google')}
+                  onClick={() => openAuth('signup')}
                   style={{
                     marginTop: '20px',
                     padding: '12px 24px',
@@ -1523,7 +1634,7 @@ export default function Home() {
                     fontSize: F.sizeLg,
                   }}
                 >
-                  Iniciar sesión con Google
+                  Crear cuenta gratis
                 </button>
               </div>
             ) : (
@@ -1664,7 +1775,7 @@ export default function Home() {
                 <h2 style={{ color: C.textPrimary, fontSize: F.sizeHero, marginBottom: '12px', fontWeight: 700, letterSpacing: '-0.02em' }}>Tu Watchlist Personal</h2>
                 <p style={{ color: C.textSecondary, fontSize: F.sizeBase, maxWidth: '420px', margin: '0 auto 32px', lineHeight: 1.6 }}>Recibe alertas personalizadas cuando las acciones alcancen el precio que tú decides</p>
                 <button
-                  onClick={() => signIn('google')}
+                  onClick={() => openAuth('signup')}
                   style={{
                     padding: '14px 32px',
                     borderRadius: R.full,
@@ -1678,7 +1789,7 @@ export default function Home() {
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  Iniciar con Google
+                  Crear cuenta gratis
                 </button>
               </div>
             ) : (
@@ -2167,9 +2278,30 @@ export default function Home() {
         </div>
       )}
 
+      {view === 'near-emas' && (
+        <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+          <NearEmaView
+            profile={profile}
+            onSelectSymbol={(sym) => { setSymbol(sym); setView('analyzer'); }}
+          />
+        </div>
+      )}
+
       {view === 'market-pulse' && (
         <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
           <MarketPulseView />
+        </div>
+      )}
+
+      {view === 'market-insights' && (
+        <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+          <MarketInsightsView />
+        </div>
+      )}
+
+      {view === 'eps-valuation' && (
+        <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+          <EpsValuationView initialSymbol={symbol || 'AAPL'} />
         </div>
       )}
 
@@ -2178,6 +2310,40 @@ export default function Home() {
           <TradeJournalView />
         </div>
       )}
+
+      {view === 'spy-timing' && (() => {
+        const plan = String((session?.user as any)?.plan || 'free').toLowerCase();
+        const hasAccess = (PLAN_RANK[plan] ?? 0) >= PLAN_RANK.pro;
+        if (!hasAccess) {
+          return (
+            <div style={{ padding: isMobile ? '16px' : '24px', maxWidth: 560, margin: '0 auto', width: '100%' }}>
+              <div style={{ borderRadius: R.lg, border: `1px solid ${C.border}`, background: C.bgCard, padding: S.xxl, textAlign: 'center' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: R.full, background: C.accent10, border: `1px solid ${C.accentBorder}`, color: C.accent, fontSize: F.sizeXs, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: S.lg }}>
+                  PRO
+                </div>
+                <h2 style={{ margin: 0, color: C.textPrimary, fontSize: F.sizeXl, fontWeight: 700 }}>
+                  SPY 0/3 Timing System
+                </h2>
+                <p style={{ marginTop: S.md, color: C.textSecondary, fontSize: F.sizeBase, lineHeight: 1.6 }}>
+                  Esta herramienta está disponible en los planes PRO y ELITE. Incluye reloj de ventanas ET,
+                  calculadora de sizing, tabla de decay, checklist y worksheet diario.
+                </p>
+                <button
+                  onClick={() => { window.location.href = session ? '/settings/billing' : '/lifetime'; }}
+                  style={{ marginTop: S.lg, padding: '12px 20px', borderRadius: R.md, border: 'none', background: C.accent, color: '#000', fontWeight: 700, cursor: 'pointer', fontFamily: F.family }}
+                >
+                  {session ? 'Ver planes' : 'Iniciar sesión / Ver planes'}
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+            <SpyTimingSystemView />
+          </div>
+        );
+      })()}
 
       </>)}
 

@@ -47,6 +47,7 @@ const PLAN_ROUTES: Record<string, string[]> = {
     "/api/v1/screener",
     "/api/ai-coach",
     "/api/backtest",
+    "/api/near-emas",
     "/api/screener/breakout",
     "/api/screener/classification",
     "/api/screener/classify",
@@ -251,6 +252,7 @@ export async function middleware(req: NextRequest) {
   // ─── Legacy API routes that require auth ─────────────────────────────────
   if (pathname.startsWith("/api/") && !pathname.startsWith("/api/v1/")) {
     const publicLegacy =
+      pathname.startsWith("/api/analytics") ||
       pathname.startsWith("/api/stock") ||
       pathname.startsWith("/api/signal") ||
       pathname.startsWith("/api/market") ||
@@ -269,6 +271,8 @@ export async function middleware(req: NextRequest) {
       pathname.startsWith("/api/put-call-ratio") ||
       pathname.startsWith("/api/market-pulse") ||
       pathname.startsWith("/api/weekly-summary") ||
+      pathname.startsWith("/api/daily-summary") ||
+      pathname.startsWith("/api/price-vs-eps") ||
       pathname.startsWith("/api/trade-journal") ||
       pathname.startsWith("/api/squeeze") ||
       pathname.startsWith("/api/gamma-levels") ||

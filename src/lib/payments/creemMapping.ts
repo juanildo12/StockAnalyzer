@@ -130,15 +130,49 @@ export function creemOrderId(obj: any): string | null {
   const order = obj?.order;
   if (typeof order === "string" && order.trim()) return order.trim();
   if (order?.id != null) return String(order.id);
+  if (obj?.order_id != null) return String(obj.order_id);
   return null;
 }
 
 export function creemProductId(obj: any): string | null {
-  const product = obj?.product ?? obj?.subscription?.product ?? obj?.items?.[0]?.product_id;
+  const product =
+    obj?.product ??
+    obj?.product_id ??
+    obj?.subscription?.product ??
+    obj?.subscription?.product_id ??
+    obj?.items?.[0]?.product_id;
   if (typeof product === "string" && product.trim()) return product.trim();
   if (product?.id != null) return String(product.id);
   if (obj?.object === "product" && obj?.id != null) return String(obj.id);
   return null;
+}
+
+export interface CreemLifetimeOrder {
+  userId: string | null;
+  email: string | null;
+  orderId: string | null;
+  productId: string;
+}
+
+export function parseCreemLifetimeOrder(
+  event: any,
+  productId: string
+): CreemLifetimeOrder | null {
+  if (!productId || event?.eventType !== "checkout.completed") return null;
+  const obj = event?.object;
+  if (!obj || creemProductId(obj) !== productId) return null;
+
+  const orderIdRaw =
+    creemOrderId(obj) ??
+    (obj?.id != null ? String(obj.id) : null) ??
+    (obj?.checkout?.id != null ? String(obj.checkout.id) : null);
+
+  return {
+    userId: creemUserId(obj),
+    email: creemUserEmail(obj),
+    orderId: orderIdRaw ? String(orderIdRaw) : null,
+    productId,
+  };
 }
 
 export interface CreemSubscriptionPatch {

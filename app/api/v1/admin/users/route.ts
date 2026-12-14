@@ -19,14 +19,21 @@ export async function GET(request: NextRequest) {
     ? { email: { contains: q, mode: 'insensitive' as const } }
     : undefined;
 
-  const users = await prisma.users.findMany({
-    where: emailFilter
-      ? { AND: [{ email: { not: null } }, emailFilter] }
-      : { email: { not: null } },
-    orderBy: { createdAt: 'desc' },
-    take: q ? 25 : 60,
-    include: { subscriptions: true },
-  });
+  const [users, totalUsers, subscriptions] = await Promise.all([
+    prisma.users.findMany({
+      where: emailFilter
+        ? { AND: [{ email: { not: null } }, emailFilter] }
+        : { email: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      take: q ? 25 : 60,
+      include: { subscriptions: true },
+    }),
+    prisma.users.count(),
+    prisma.subscriptions.groupBy({
+      by: ['plan', 'status'],
+      _count: { _all: true },
+    }),
+  ]);
 
   const rows = users.map((u) => {
     const s = u.subscriptions;
@@ -51,5 +58,19 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  return NextResponse.json({ users: rows, total: rows.length });
+  const count = (predicate: (row: typeof subscriptions[number]) => boolean) =>
+    subscriptions.filter(predicate).reduce((sum, row) => sum + (row._count?._all ?? 0), 0);
+  const paidActive = count((row) => (row.status === 'active' || row.status === 'lifetime') && row.plan !== 'free');
+  const trialActive = count((row) => row.status === 'trial');
+
+  return NextResponse.json({
+    users: rows,
+    total: rows.length,
+    summary: {
+      totalUsers,
+      paidActive,
+      trialActive,
+      free: Math.max(0, totalUsers - paidActive - trialActive),
+    },
+  });
 }

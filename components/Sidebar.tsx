@@ -6,7 +6,7 @@ import {
   Watch, FlaskConical, Brain, Bot, Gamepad2,
   ChevronDown, ChevronRight, Zap, LineChart,
   Lock, Crown, Gem, Building2, Sun, Moon, CalendarDays,
-  SlidersHorizontal, Activity, Gauge, BookOpen,
+  SlidersHorizontal, Activity, Gauge, BookOpen, Timer, Lightbulb, Waves,
 } from 'lucide-react';
 import { colors as C, radius as R, font as F, spacing as S, transition as T } from '@/src/utils/webTheme';
 import { useTheme } from '@/src/components/ThemeProvider';
@@ -69,8 +69,12 @@ const VIEW_ICONS: Record<string, React.ReactNode> = {
   'algo-alerts': <Bot size={18} />,
   options: <Target size={18} />,
   'options-sim': <SlidersHorizontal size={18} />,
+  'spy-timing': <Timer size={18} />,
   'gamma-screener': <Activity size={18} />,
+  'near-emas': <Waves size={18} />,
   'market-pulse': <Gauge size={18} />,
+  'market-insights': <Lightbulb size={18} />,
+  'eps-valuation': <LineChart size={18} />,
   'trade-journal': <BookOpen size={18} />,
   watchlist: <Watch size={18} />,
   portfolio: <Building2 size={18} />,

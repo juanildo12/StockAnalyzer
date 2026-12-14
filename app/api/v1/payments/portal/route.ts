@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { createPortalSession } from "@/src/lib/payments/provider";
+import { getSubscriptionByUser } from "@/src/lib/payments/subscriptionStore";
+import { isLifetimeSubscription } from "@/src/lib/payments/lifetimeStore";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const subscription = await getSubscriptionByUser(session.user.id);
+    if (
+      isLifetimeSubscription(subscription) &&
+      !subscription?.legacyProviderSubscriptionId
+    ) {
+      return NextResponse.json(
+        { error: "Founder Lifetime no tiene suscripción mensual que gestionar." },
+        { status: 409 }
+      );
+    }
     const url = await createPortalSession(session.user.id);
     return NextResponse.json({ url });
   } catch (error) {

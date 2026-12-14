@@ -1,12 +1,42 @@
 import NextAuth, { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/src/lib/prisma";
 import { resolvePlan, getManualGrant } from "@/src/lib/plan";
 import { isAdminEmail } from "@/src/lib/admin";
 import { getSubscriptionByEmail, saveSubscription } from "@/src/lib/payments/subscriptionStore";
+import { getPasswordHash } from "@/src/lib/auth/credentialStore";
+import { verifyPassword } from "@/src/lib/auth/password";
 
 export const authOptions: NextAuthOptions = {
   providers: [
+    CredentialsProvider({
+      id: "credentials",
+      name: "Email y contraseña",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Contraseña", type: "password" },
+      },
+      async authorize(credentials) {
+        const email = String(credentials?.email || "").trim().toLowerCase();
+        const password = String(credentials?.password || "");
+        if (!email || !password) return null;
+        const stored = await getPasswordHash(email);
+        if (!stored) return null;
+        if (!verifyPassword(password, stored)) return null;
+        try {
+          const dbUser = await prisma.users.findUnique({
+            where: { email },
+            select: { id: true, email: true, name: true, image: true },
+          });
+          if (dbUser) return { id: dbUser.id, email: dbUser.email, name: dbUser.name, image: dbUser.image };
+        } catch (err) {
+          console.error("[Auth] credentials lookup failed:", err);
+        }
+        // Sin DB disponible, permitimos la sesión con el email como identidad.
+        return { id: email, email, name: email.split("@")[0] };
+      },
+    }),
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID || "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
@@ -34,6 +64,7 @@ export const authOptions: NextAuthOptions = {
           update: {
             name: user.name,
             image: user.image,
+            ...(account?.provider && account.provider !== "credentials" ? { emailVerified: new Date() } : {}),
           },
           create: {
             id: user.id!,
@@ -44,7 +75,7 @@ export const authOptions: NextAuthOptions = {
           },
         });
 
-        if (account) {
+        if (account && account.provider !== "credentials" && account.providerAccountId) {
           const dbUser = await prisma.users.findUnique({
             where: { email: user.email },
             select: { id: true },

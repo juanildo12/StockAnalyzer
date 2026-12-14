@@ -10,11 +10,13 @@ export default function BillingPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [hoveredPlan, setHoveredPlan] = useState<string | null>(null);
   const [isTrial, setIsTrial] = useState(false);
+  const [isLifetime, setIsLifetime] = useState(false);
+  const [canManageBilling, setCanManageBilling] = useState(false);
   const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
   const [fullAccess, setFullAccess] = useState(false);
   const [provider, setProvider] = useState("lemonsqueezy");
-  const { status } = useSession();
+  const { status, update } = useSession();
   const resumedUpgradeRef = useRef(false);
 
   const PLANS = [
@@ -109,6 +111,7 @@ export default function BillingPage() {
     if (params.get("success") === "true") {
       setMessage("Subscription activated successfully!");
       void fetchSubscription();
+      void update();
     }
     if (params.get("canceled") === "true") {
       setMessage("Subscription canceled.");
@@ -122,6 +125,8 @@ export default function BillingPage() {
       const data = await res.json();
       setCurrentPlan(data.plan);
       setIsTrial(!!data.isTrial);
+      setIsLifetime(!!data.isLifetime || data.status === "lifetime");
+      setCanManageBilling(!!data.canManageBilling);
       setTrialDaysLeft(data.trialDaysLeft ?? null);
       setTrialEndsAt(data.trialEndsAt ?? null);
       setFullAccess(!!data.fullAccess);
@@ -188,6 +193,10 @@ export default function BillingPage() {
   async function handleManage() {
     if (fullAccess) {
       setMessage("Tu cuenta tiene acceso total a la app; no necesitas portal de pago.");
+      return;
+    }
+    if (isLifetime && !canManageBilling) {
+      setMessage("Tu acceso es Founder Lifetime; no hay suscripción mensual que gestionar.");
       return;
     }
     setLoading("portal");
@@ -270,6 +279,35 @@ export default function BillingPage() {
           </p>
         </div>
 
+        <a
+          href="/lifetime"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 18,
+            marginBottom: 28,
+            padding: "16px 20px",
+            borderRadius: 14,
+            border: `1px solid ${C.accentBorder}`,
+            background: `linear-gradient(135deg, ${C.accentGlow}, ${C.infoBg})`,
+            textDecoration: "none",
+            flexWrap: "wrap",
+          }}
+        >
+          <span>
+            <span style={{ display: "block", color: C.textPrimary, fontSize: 14, fontWeight: 800 }}>
+              Founder Lifetime · paga una vez
+            </span>
+            <span style={{ display: "block", color: C.textMuted, fontSize: 12, marginTop: 3 }}>
+              Acceso Elite sin renovación mensual, con cupo real de fundador.
+            </span>
+          </span>
+          <span style={{ color: C.accentLight, fontSize: 13, fontWeight: 800 }}>
+            Ver oferta →
+          </span>
+        </a>
+
         {/* Messages */}
         {message && (
           <div style={{
@@ -312,6 +350,19 @@ export default function BillingPage() {
             <span style={{ opacity: 0.75, fontWeight: 400, width: "100%", fontSize: "12px" }}>
               Al terminar el trial se mantendrá tu suscripción activa; si no tienes un pago asociado, tu cuenta volverá al plan Free.
             </span>
+          </div>
+        )}
+
+        {isLifetime && (
+          <div style={{
+            marginBottom: "28px", padding: "16px 22px", borderRadius: "14px",
+            background: "rgba(45,212,191,0.1)",
+            border: "1px solid rgba(45,212,191,0.35)",
+            color: "#5EEAD4", fontSize: "14px", fontWeight: 600,
+            display: "flex", alignItems: "center", gap: "12px",
+          }}>
+            <span style={{ fontSize: "22px" }}>♾️</span>
+            <span>Founder Lifetime activo. Tienes acceso Elite sin renovación mensual.</span>
           </div>
         )}
 

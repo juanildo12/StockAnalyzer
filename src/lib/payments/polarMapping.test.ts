@@ -12,6 +12,7 @@ import {
   polarSubscriptionId,
   polarUserEmail,
   polarUserId,
+  parsePolarLifetimeOrder,
   verifyPolarSignature,
 } from "@/src/lib/payments/polarMapping";
 import { resolvePlan } from "@/src/lib/plan";

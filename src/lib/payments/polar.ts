@@ -3,11 +3,18 @@ import {
   polarCustomerId,
   polarEventId,
   polarOrderId,
+  parsePolarLifetimeOrder,
   polarUserId,
   polarUserEmail,
   type PolarWebhookHeaders,
   verifyPolarSignature,
 } from "@/src/lib/payments/polarMapping";
+import {
+  getLifetimeConfig,
+  LIFETIME_GRANT_PLAN,
+  LIFETIME_STATUS,
+} from "@/src/lib/payments/lifetime";
+import { recordLifetimePurchase } from "@/src/lib/payments/lifetimeStore";
 import {
   PLANS,
   type CheckoutSessionResult,
@@ -98,6 +105,40 @@ export async function createPolarCheckoutSession(
   };
 }
 
+export async function createPolarLifetimeCheckoutSession(
+  userId: string,
+  email: string
+): Promise<CheckoutSessionResult> {
+  const config = getPolarConfig();
+  const lifetime = getLifetimeConfig();
+  if (!lifetime.enabled || lifetime.provider !== "polar" || !lifetime.productId) {
+    throw new Error("Lifetime checkout is not configured for Polar");
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://stock-analyzer-new.vercel.app";
+  const data = await polarFetch("/v1/checkouts/", {
+    method: "POST",
+    body: JSON.stringify({
+      products: [lifetime.productId],
+      external_customer_id: userId,
+      customer_email: email,
+      success_url: `${appUrl}/lifetime?success=true&provider=polar&checkout_id={CHECKOUT_ID}`,
+      return_url: `${appUrl}/lifetime`,
+      allow_trial: false,
+      metadata: {
+        app_user_id: userId,
+        plan: "lifetime",
+      },
+    }),
+  });
+
+  await rememberEmail(userId, email);
+  return {
+    url: data.url,
+    testMode: config.testMode,
+  };
+}
+
 export async function createPolarPortalSession(userId: string): Promise<string> {
   const subscription = await getSubscriptionByUser(userId);
   if (
@@ -147,6 +188,51 @@ export async function handlePolarWebhook(
     : providerSubscriptionId
       ? await getSubscriptionByProvider(providerSubscriptionId)
       : null;
+
+  const lifetime = getLifetimeConfig();
+  const lifetimeOrder = parsePolarLifetimeOrder(
+    event,
+    lifetime.provider === "polar" ? lifetime.productId : ""
+  );
+  if (lifetimeOrder) {
+    if ((existing?.status || "").toLowerCase() === LIFETIME_STATUS) return;
+    const finalUserId = userId || existing?.userId;
+    if (!finalUserId) {
+      console.warn("[Polar Webhook] Lifetime order without userId:", lifetimeOrder.orderId);
+      return;
+    }
+
+    const record: SubscriptionRecord = {
+      ...(existing || {}),
+      userId: finalUserId,
+      email: existing?.email || email || lifetimeOrder.email,
+      provider: "polar",
+      plan: LIFETIME_GRANT_PLAN,
+      status: LIFETIME_STATUS,
+      providerCustomerId: polarCustomerId(data) || existing?.providerCustomerId,
+      providerSubscriptionId: lifetimeOrder.orderId
+        ? `lifetime_${lifetimeOrder.orderId}`
+        : existing?.providerSubscriptionId,
+      legacyProviderSubscriptionId:
+        existing?.providerSubscriptionId &&
+        !String(existing.providerSubscriptionId).startsWith("lifetime_")
+          ? existing.providerSubscriptionId
+          : existing?.legacyProviderSubscriptionId,
+      providerProductId: lifetimeOrder.productId || existing?.providerProductId,
+      orderId: lifetimeOrder.orderId || existing?.orderId,
+      cancelAt: null,
+      updatedAt: new Date(),
+    };
+
+    await saveSubscription(record);
+    await recordLifetimePurchase(lifetimeOrder.orderId);
+    if (eventId) {
+      await cacheSet(`webhook:polar:${eventId}`, finalUserId, 60 * 60 * 24 * 30);
+    }
+    return;
+  }
+
+  if ((existing?.status || "").toLowerCase() === "lifetime") return;
 
   const patch = buildPolarSubscriptionPatch(eventType, data, {
     existingPlan: existing?.plan,

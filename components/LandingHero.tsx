@@ -24,6 +24,7 @@ export interface LandingHeroProps {
   onShowSuggestions: (show: boolean) => void;
   onGetStarted: () => void;
   isAuthenticated: boolean;
+  preview?: React.ReactNode;
 }
 
 const QUICK_TICKERS = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA'];
@@ -67,6 +68,7 @@ export default function LandingHero(props: LandingHeroProps) {
     onShowSuggestions,
     onGetStarted,
     isAuthenticated,
+    preview,
   } = props;
 
   const isFree = !userPlan || userPlan === 'free';
@@ -321,6 +323,30 @@ export default function LandingHero(props: LandingHeroProps) {
             </p>
           )}
 
+          {!isAuthenticated && (
+            <p style={{
+              fontSize: F.sizeSm, color: C.textSecondary,
+              marginTop: '12px', textAlign: 'center',
+              animation: 'fadeInUp 0.3s ease 0.28s both',
+            }}>
+              Sin cuenta: busca una acción y verás un análisis real antes de registrarte.{' '}
+              <button
+                type="button"
+                onClick={() => selectTicker('AAPL')}
+                disabled={loading || limitReached}
+                style={{
+                  padding: 0, border: 'none', background: 'transparent',
+                  color: limitReached ? C.textMuted : C.accentLight,
+                  fontSize: F.sizeSm, fontWeight: 700,
+                  cursor: loading || limitReached ? 'not-allowed' : 'pointer',
+                  textDecoration: 'underline', textUnderlineOffset: '3px',
+                }}
+              >
+                Probar con AAPL
+              </button>
+            </p>
+          )}
+
           {/* Quick ticker pills */}
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -352,6 +378,12 @@ export default function LandingHero(props: LandingHeroProps) {
             ))}
           </div>
         </div>
+
+        {preview && (
+          <div className="landing-hero-preview" style={{ padding: '0 48px 8px' }}>
+            {preview}
+          </div>
+        )}
 
         {/* ─── Section B: Features Grid ─── */}
         <div style={{
@@ -532,6 +564,9 @@ export default function LandingHero(props: LandingHeroProps) {
           }
           .landing-hero-grid-pricing {
             grid-template-columns: 1fr !important;
+          }
+          .landing-hero-preview {
+            padding: 0 16px 8px !important;
           }
         }
       `}} />

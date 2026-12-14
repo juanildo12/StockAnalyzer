@@ -20,6 +20,7 @@ import {
   type NormalizedDividend,
   type NormalizedSplit,
 } from '@/src/services/massiveClient';
+import { buildCompanyCatalysts, marketDay, type CompanyCatalyst, type CompanyNewsInput } from '@/src/lib/catalysts/companyCatalysts';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -95,6 +96,7 @@ interface StockRoadmap {
   price: number;
   changePct: number;
   upcoming: Catalyst[];
+  companyCatalysts: CompanyCatalyst[];
   news: any[];
   newsSentiment: NewsSentiment | null;
   analysts: any[] | null;
@@ -128,25 +130,39 @@ function aggregateSentiment(news: any[]): NewsSentiment | null {
 
 async function fetchStockRoadmap(symbol: string): Promise<StockRoadmap | null> {
   const sym = symbol.toUpperCase();
-  const key = `catalysts:stock:${sym}`;
+  const key = `catalysts:stock:v6:${sym}`;
   const cached = await cacheGet<StockRoadmap>(key);
   if (cached) return cached;
 
   const now = new Date();
   const to = addDays(now, 45);
 
-  const [quoteSummary, finnEarnings, massiveNews, finnNews, reco, massiveDividends, massiveSplits] = await Promise.all([
+  const [quoteSummary, finnEarnings, massiveNews, finnNews, yahooNews, reco, massiveDividends, massiveSplits] = await Promise.all([
     yf.quoteSummary(sym, { modules: ['calendarEvents', 'price'] }).catch(() => null),
     getEarningsCalendar(fmtDay(now), fmtDay(to)).catch(() => []),
-    getMassiveNews({ ticker: sym, limit: 8 }).catch(() => []),
-    getCompanyNews(sym, fmtDay(addDays(now, -7)), fmtDay(now)).catch(() => []),
+    getMassiveNews({ ticker: sym, limit: 12 }).catch(() => []),
+    getCompanyNews(sym, fmtDay(addDays(now, -10)), fmtDay(now)).catch(() => []),
+    yf.search(sym, { quotesCount: 0, newsCount: 12 })
+      .then((res: any) => (Array.isArray(res?.news) ? res.news : []).map((n: any): CompanyNewsInput => ({
+        headline: n?.title,
+        source: n?.publisher,
+        url: n?.link,
+        datetime: n?.providerPublishTime ? Math.floor(new Date(n.providerPublishTime).getTime() / 1000) : undefined,
+      })))
+      .catch(() => [] as CompanyNewsInput[]),
     getRecommendationTrends(sym).catch(() => []),
     getMassiveDividends(sym, 12).catch(() => [] as NormalizedDividend[]),
     getMassiveSplits(sym, 5).catch(() => [] as NormalizedSplit[]),
   ]);
 
-  // Massive news (con sentiment) primero; Finnhub como respaldo
+  // Massive news (con sentiment) primero; Finnhub como respaldo.
   const news = massiveNews.length > 0 ? massiveNews : finnNews;
+  // Para catalizadores usamos las tres fuentes y deduplicamos por titular.
+  const companyCatalysts = buildCompanyCatalysts(
+    [...(massiveNews as any[]), ...(finnNews as any[]), ...yahooNews],
+    sym,
+    { limit: 8 },
+  );
 
   const calendar = quoteSummary?.calendarEvents as any;
   const price = quoteSummary?.price as any;
@@ -265,6 +281,7 @@ async function fetchStockRoadmap(symbol: string): Promise<StockRoadmap | null> {
     price: currentPrice,
     changePct,
     upcoming: sorted,
+    companyCatalysts,
     news: (news as any[]).slice(0, 8),
     newsSentiment: aggregateSentiment(news as any[]),
     analysts: Array.isArray(reco) && reco.length > 0 ? reco.slice(0, 4) : null,
@@ -285,27 +302,113 @@ interface CalendarRange {
 
 const CALENDAR_DAY_CAP = 6;
 
+// Símbolos que generan más noticias de empresa: sus titulares se convierten en
+// catalizadores del calendario (Yahoo news es gratis y no consume Massive).
+const COMPANY_NEWS_SYMBOLS = [
+  'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META',
+  'GOOGL', 'AMD', 'AVGO', 'PLTR', 'COIN', 'ORCL',
+];
+
+function yahooNewsToCatalystInput(items: any[]): CompanyNewsInput[] {
+  return (Array.isArray(items) ? items : []).map((n: any): CompanyNewsInput => ({
+    headline: n?.title,
+    source: n?.publisher,
+    url: n?.link,
+    datetime: n?.providerPublishTime ? Math.floor(new Date(n.providerPublishTime).getTime() / 1000) : undefined,
+    related: Array.isArray(n?.relatedTickers) ? n.relatedTickers.join(',') : undefined,
+  }));
+}
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < items.length) {
+      const i = cursor++;
+      results[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(Math.max(limit, 1), items.length) }, worker));
+  return results;
+}
+
+async function loadCompanyNewsWithHistory(sym: string, fresh: CompanyNewsInput[]): Promise<CompanyNewsInput[]> {
+  const key = `catalysts:news:${sym}`;
+  const previous = (await cacheGet<CompanyNewsInput[]>(key)) || [];
+  const seen = new Set<string>();
+  const merged: CompanyNewsInput[] = [];
+  for (const n of [...fresh, ...previous]) {
+    const norm = String(n?.headline || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    merged.push(n);
+  }
+  if (fresh.length > 0) {
+    await cacheSet(key, merged.slice(0, 40), 86_400);
+  }
+  return merged;
+}
+
+function newsDedupeKey(iso: string, title: string): string {
+  return `${iso}|${title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 90)}`;
+}
+
+const COMPANY_NEWS_ALIASES: Record<string, string[]> = {
+  NVDA: ['nvidia', 'nvda'],
+  AAPL: ['apple', 'aapl'],
+  MSFT: ['microsoft', 'msft'],
+  TSLA: ['tesla', 'tsla'],
+  AMZN: ['amazon', 'amzn'],
+  META: ['meta', 'facebook'],
+  GOOGL: ['google', 'alphabet', 'googl'],
+  AMD: ['amd', 'advanced micro devices'],
+  AVGO: ['broadcom', 'avgo'],
+  PLTR: ['palantir', 'pltr'],
+  COIN: ['coinbase', 'coin'],
+  ORCL: ['oracle', 'orcl'],
+};
+
+function mentionsCompany(text: string, sym: string): boolean {
+  const aliases = COMPANY_NEWS_ALIASES[sym];
+  if (!aliases) return true;
+  const hay = text.toLowerCase();
+  return aliases.some((alias) => new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(hay));
+}
+
+function firstRelatedSymbol(related: unknown): string | undefined {
+  const raw = String(related || '').split(',')[0]?.trim().toUpperCase();
+  return raw && /^[A-Z][A-Z0-9.\-]{0,9}$/.test(raw) ? raw : undefined;
+}
+
 async function fetchMarketCalendar(
   range: CalendarRange
 ): Promise<{ days: { iso: string; label: string; total: number; events: Catalyst[] }[]; start: string; end: string }> {
   const { from, to, includePast } = range;
   const fromIso = fmtDay(from);
   const toIso = fmtDay(to);
+  // Para una sola celda (se abre un día) basta con los símbolos más relevantes.
+  const companyNewsSymbols = fromIso === toIso ? COMPANY_NEWS_SYMBOLS.slice(0, 6) : COMPANY_NEWS_SYMBOLS;
 
-  const [earnings, ipo, economic, massiveGeneralNews, finnGeneralNews, massiveIpos, holidays] = await Promise.all([
+  const [earnings, ipo, economic, massiveGeneralNews, finnGeneralNews, massiveIpos, holidays, companyNewsBatches] = await Promise.all([
     getEarningsCalendarChunked(fromIso, toIso).catch(() => []),
     getIPOCalendar(fromIso, toIso).catch(() => []),
     getEconomicEvents(fromIso, toIso, { minImportance: 0 }).catch(() => [] as EconomicEvent[]),
-    getMassiveNews({ limit: 20 }).catch(() => []),
+    getMassiveNews({ limit: 30 }).catch(() => []),
     getGeneralNews().catch(() => []),
     getMassiveIPOs({ from: fromIso, to: toIso, limit: 100 }).catch(() => [] as NormalizedIPO[]),
     getMassiveMarketHolidays().catch(() => []),
+    mapLimit(companyNewsSymbols, 4, async (sym) => {
+      const res = await yf.search(sym, { quotesCount: 0, newsCount: 30 }).catch(() => null);
+      const fresh = yahooNewsToCatalystInput((res as any)?.news);
+      const items = await loadCompanyNewsWithHistory(sym, fresh).catch(() => fresh);
+      return { sym, items };
+    }),
   ]);
 
   // Massive news primero (con sentiment); Finnhub como respaldo
   const generalNews = massiveGeneralNews.length > 0 ? massiveGeneralNews : finnGeneralNews;
 
-  const today = fmtDay(new Date());
+  const today = marketDay(Date.now());
   const daysMap = new Map<string, Catalyst[]>();
 
   const push = (iso: string, c: Catalyst) => {
@@ -430,23 +533,55 @@ async function fetchMarketCalendar(
     });
   }
 
-  // General market news → background catalysts
+  // Catalizadores de empresa: noticias de Yahoo de símbolos con más cobertura.
+  const seenNews = new Set<string>();
+
+  for (const { sym, items } of companyNewsBatches) {
+    for (const c of buildCompanyCatalysts(items, sym, { limit: 8 })) {
+      if (c.importance < 55) continue;
+      if (!mentionsCompany(`${c.title} ${c.summary}`, sym)) continue;
+      const key = newsDedupeKey(c.date, c.title);
+      if (seenNews.has(key)) continue;
+      seenNews.add(key);
+      push(c.date, {
+        type: 'news',
+        title: `${sym} · ${c.title}`,
+        description: c.summary,
+        date: c.date,
+        importance: Math.min(95, c.importance + 5),
+        confidence: 80,
+        status: 'Confirmado',
+        source: c.source,
+        link: c.url || undefined,
+        emoji: c.emoji,
+        meta: { symbol: sym, category: c.categoryLabel, impact: c.impact, sentiment: c.sentiment ?? null },
+      });
+    }
+  }
+
+  // Noticias generales → catalizadores de fondo (categoría y puntuación reales).
+  const relatedByUrl = new Map<string, unknown>();
   for (const n of (generalNews as any[])) {
-    const dt = new Date(n.datetime * 1000);
-    const iso = fmtDay(dt);
-    if (iso < fromIso || iso > toIso) continue;
-    push(iso, {
+    if (n?.url) relatedByUrl.set(String(n.url), n.related);
+  }
+  for (const c of buildCompanyCatalysts(generalNews as any[], undefined, { limit: 24 })) {
+    const key = newsDedupeKey(c.date, c.title);
+    if (seenNews.has(key)) continue;
+    seenNews.add(key);
+    let sym = firstRelatedSymbol(relatedByUrl.get(c.url));
+    if (sym && !mentionsCompany(`${c.title} ${c.summary}`, sym)) sym = undefined;
+    push(c.date, {
       type: 'news',
-      title: n.headline,
-      description: ((n.summary || '')).slice(0, 200),
-      date: iso,
-      importance: 30,
-      confidence: 85,
+      title: sym ? `${sym} · ${c.title}` : c.title,
+      description: c.summary,
+      date: c.date,
+      importance: Math.min(45, c.importance),
+      confidence: 70,
       status: 'Confirmado',
-      source: n.source || 'Market News',
-      link: n.url,
-      emoji: '📰',
-      meta: { sentiment: n.sentiment ?? null },
+      source: c.source,
+      link: c.url || undefined,
+      emoji: c.emoji,
+      meta: { symbol: sym, category: c.categoryLabel, impact: c.impact, sentiment: c.sentiment ?? null },
     });
   }
 
@@ -544,7 +679,7 @@ export async function GET(request: NextRequest) {
     }
 
     const range = resolveRange(start, months, day);
-    const key = `catalysts:cal:v2:${fmtDay(range.from)}:${fmtDay(range.to)}`;
+    const key = `catalysts:cal:v10:${fmtDay(range.from)}:${fmtDay(range.to)}`;
     const calendar = await cacheAside(key, CACHE_TTL, () => fetchMarketCalendar(range));
     return NextResponse.json(calendar);
   } catch (err: any) {

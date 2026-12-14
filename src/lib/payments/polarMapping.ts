@@ -201,7 +201,34 @@ export function polarOrderId(obj: any): string | null {
     obj?.data?.order?.id != null ? String(obj.data.order.id) : null,
     obj?.order_id != null ? String(obj.order_id) : null,
     obj?.data?.order_id != null ? String(obj.data.order_id) : null,
+    obj?.object === "order" && obj?.id != null ? String(obj.id) : null,
   ]);
+}
+
+export interface PolarLifetimeOrder {
+  userId: string | null;
+  email: string | null;
+  orderId: string | null;
+  productId: string;
+}
+
+export function parsePolarLifetimeOrder(
+  event: any,
+  productId: string
+): PolarLifetimeOrder | null {
+  if (!productId || event?.type !== "order.paid") return null;
+  const data = event?.data;
+  if (!data || polarProductId(data) !== productId) return null;
+
+  const orderIdRaw =
+    polarOrderId(data) ?? (data?.id != null ? String(data.id) : null);
+
+  return {
+    userId: polarUserId(data),
+    email: polarUserEmail(data),
+    orderId: orderIdRaw ? String(orderIdRaw) : null,
+    productId,
+  };
 }
 
 export function polarProductId(obj: any): string | null {

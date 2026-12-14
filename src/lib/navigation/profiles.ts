@@ -66,6 +66,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
+        { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'screener', label: 'Screener' },
         { view: 'catalysts', label: 'Catalizadores' },
       ],
@@ -75,6 +76,8 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
+        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
+        { view: 'spy-timing', label: 'SPY 0/3 Timing', minPlan: 'pro' },
         { view: 'algo-alerts', label: 'Algo Alerts' },
         { view: 'options', label: 'Opciones' },
         { view: 'options-sim', label: 'Sim. Opciones' },
@@ -84,6 +87,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
+        { view: 'eps-valuation', label: 'Precio vs EPS' },
       ],
     },
     {
@@ -102,6 +106,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
+        { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'dashboard', label: 'Dashboard' },
         { view: 'screener', label: 'Screener' },
         { view: 'catalysts', label: 'Catalizadores' },
@@ -112,6 +117,8 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
+        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
+        { view: 'spy-timing', label: 'SPY 0/3 Timing', minPlan: 'pro' },
         { view: 'gamma-screener', label: 'Gamma Screener' },
         { view: 'options', label: 'Opciones' },
         { view: 'options-sim', label: 'Sim. Opciones' },
@@ -122,6 +129,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
+        { view: 'eps-valuation', label: 'Precio vs EPS' },
       ],
     },
     {
@@ -139,6 +147,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'briefing', label: 'Briefing' },
         { view: 'market-pulse', label: 'Market Pulse' },
+        { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'dashboard', label: 'Dashboard' },
         { view: 'screener', label: 'Screener' },
         { view: 'catalysts', label: 'Catalizadores' },
@@ -148,6 +157,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'trading',
       items: [
         { view: 'trade-journal', label: 'Diario de Trades' },
+        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
         { view: 'gamma-screener', label: 'Gamma Screener' },
         { view: 'options', label: 'Opciones' },
         { view: 'backtest', label: 'Backtest' },
@@ -157,6 +167,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
+        { view: 'eps-valuation', label: 'Precio vs EPS' },
         { view: 'inversor-inteligente', label: 'Value Investing' },
         { view: 'classification', label: 'Clasificación' },
       ],
@@ -175,6 +186,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'core',
       items: [
         { view: 'market-pulse', label: 'Market Pulse' },
+        { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'dashboard', label: 'Dashboard' },
         { view: 'catalysts', label: 'Catalizadores' },
       ],
@@ -183,6 +195,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'trading',
       items: [
         { view: 'trade-journal', label: 'Diario de Trades' },
+        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
         { view: 'options', label: 'Opciones' },
         { view: 'backtest', label: 'Backtest' },
       ],
@@ -191,6 +204,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
+        { view: 'eps-valuation', label: 'Precio vs EPS' },
         { view: 'inversor-inteligente', label: 'Value Investing' },
         { view: 'classification', label: 'Clasificación' },
       ],

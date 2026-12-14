@@ -1,5 +1,6 @@
 import {
   createCheckoutSession as createLsCheckoutSession,
+  createLifetimeCheckoutSession as createLsLifetimeCheckoutSession,
   createPortalSession as createLsPortalSession,
   handleWebhook as handleLsWebhook,
   PLANS,
@@ -9,16 +10,19 @@ import {
 } from "@/src/lib/payments/stripe";
 import {
   createCreemCheckoutSession,
+  createCreemLifetimeCheckoutSession,
   createCreemPortalSession,
   handleCreemWebhook,
   verifyCreemSignature,
 } from "@/src/lib/payments/creem";
 import {
   createPolarCheckoutSession,
+  createPolarLifetimeCheckoutSession,
   createPolarPortalSession,
   handlePolarWebhook,
   verifyPolarSignature,
 } from "@/src/lib/payments/polar";
+import { getLifetimeConfig } from "@/src/lib/payments/lifetime";
 import type { PolarWebhookHeaders } from "@/src/lib/payments/polarMapping";
 import {
   createWhopCheckoutSession,
@@ -94,6 +98,29 @@ export async function createCheckoutSession(
   if (provider === "polar") return createPolarCheckoutSession(userId, email, plan);
   if (provider === "creem") return createCreemCheckoutSession(userId, email, plan);
   return createLsCheckoutSession(userId, email, plan);
+}
+
+export async function createLifetimeCheckoutSession(
+  userId: string,
+  email: string
+): Promise<CheckoutSessionResult> {
+  const lifetime = getLifetimeConfig();
+  if (!lifetime.enabled) {
+    throw new Error("Lifetime checkout is not configured");
+  }
+  if (lifetime.provider === "manual") {
+    return { url: lifetime.paymentUrl, testMode: false };
+  }
+  if (lifetime.provider === "creem") {
+    return createCreemLifetimeCheckoutSession(userId, email);
+  }
+  if (lifetime.provider === "polar") {
+    return createPolarLifetimeCheckoutSession(userId, email);
+  }
+  if (lifetime.provider === "lemonsqueezy") {
+    return createLsLifetimeCheckoutSession(userId, email);
+  }
+  throw new Error(`Lifetime checkout is not available for provider: ${lifetime.provider}`);
 }
 
 export async function createPortalSession(userId: string): Promise<string> {

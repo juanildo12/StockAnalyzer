@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import YahooFinance from 'yahoo-finance2';
 import { STOCK_POOL } from '@/src/lib/stockPool';
+import { describeAlgoBreakout, type AlgoBreakoutDirection, type AlgoBreakoutInfo } from '@/src/lib/alerts/algoAlertBreakout';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey', 'ripHistorical'] });
 
@@ -88,6 +89,10 @@ interface AlgoAlert {
   patternLabel: string;
   score: number;
   confidence: 'HIGH' | 'MEDIUM' | 'MODERATE';
+  direction: AlgoBreakoutDirection;
+  breakout: AlgoBreakoutInfo | null;
+  support: number;
+  resistance: number;
   entry: number;
   stopLoss: number;
   target1: number;
@@ -253,6 +258,13 @@ async function scanStocks(universe: string[]): Promise<AlgoAlert[]> {
 
           const levels = detectLevels(closes, highs, lows, price);
           const avgVol20 = volumes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+          const breakoutInfo = describeAlgoBreakout({
+            price,
+            changePercent,
+            levels,
+            closes,
+            pattern: result.pattern,
+          });
 
           const confidence: AlgoAlert['confidence'] =
             result.score >= 75 ? 'HIGH' : result.score >= 55 ? 'MEDIUM' : 'MODERATE';
@@ -266,6 +278,10 @@ async function scanStocks(universe: string[]): Promise<AlgoAlert[]> {
             patternLabel: result.label,
             score: result.score,
             confidence,
+            direction: breakoutInfo.direction,
+            breakout: breakoutInfo.breakout,
+            support: Math.round(levels.support * 100) / 100,
+            resistance: Math.round(levels.resistance * 100) / 100,
             entry: levels.resistance,
             stopLoss: levels.stopLoss,
             target1: levels.target1,

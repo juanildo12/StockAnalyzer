@@ -30,18 +30,20 @@ export async function GET(req: NextRequest) {
     let grossWin = 0, grossLoss = 0;
 
     for (const t of closed) {
-      if (t.outcome === 'WIN') { wins++; winCount++; }
-      else if (t.outcome === 'LOSS') { losses++; lossCount++; }
-      else if (t.outcome === 'BE') { be++; }
+      if (t.outcome === 'WIN') wins++;
+      else if (t.outcome === 'LOSS') losses++;
+      else if (t.outcome === 'BE') be++;
 
       const qty = Number((t as any).qty || 1);
-      const entry = (t as any).entryPrice != null ? Number((t as any).entryPrice) : null;
+      const entry = (t as any).entryPrice != null
+        ? Number((t as any).entryPrice)
+        : (t as any).premium != null ? Number((t as any).premium) : null;
       const exit = (t as any).exitPrice != null ? Number((t as any).exitPrice) : null;
       if (entry != null && exit != null) {
         const pnl = (exit - entry) * qty * 100;
         totalPnl += pnl;
-        if (pnl > 0) { sumWin += pnl; grossWin += pnl; }
-        if (pnl < 0) { sumLoss += Math.abs(pnl); grossLoss += Math.abs(pnl); }
+        if (pnl > 0) { sumWin += pnl; grossWin += pnl; winCount++; }
+        if (pnl < 0) { sumLoss += Math.abs(pnl); grossLoss += Math.abs(pnl); lossCount++; }
       }
     }
 
@@ -60,7 +62,9 @@ export async function GET(req: NextRequest) {
       byMonth[key].trades++;
       if (t.outcome === 'WIN') byMonth[key].wins++;
       const qty = Number((t as any).qty || 1);
-      const entry = (t as any).entryPrice != null ? Number((t as any).entryPrice) : null;
+      const entry = (t as any).entryPrice != null
+        ? Number((t as any).entryPrice)
+        : (t as any).premium != null ? Number((t as any).premium) : null;
       const exit = (t as any).exitPrice != null ? Number((t as any).exitPrice) : null;
       if (entry != null && exit != null) byMonth[key].pnl += (exit - entry) * qty * 100;
     }
@@ -72,7 +76,9 @@ export async function GET(req: NextRequest) {
       bySymbol[k].trades++;
       if (t.outcome === 'WIN') bySymbol[k].wins++;
       const qty = Number((t as any).qty || 1);
-      const entry = (t as any).entryPrice != null ? Number((t as any).entryPrice) : null;
+      const entry = (t as any).entryPrice != null
+        ? Number((t as any).entryPrice)
+        : (t as any).premium != null ? Number((t as any).premium) : null;
       const exit = (t as any).exitPrice != null ? Number((t as any).exitPrice) : null;
       if (entry != null && exit != null) bySymbol[k].pnl += (exit - entry) * qty * 100;
     }

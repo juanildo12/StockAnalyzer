@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { colors as C, font as F, radius as R } from '@/src/utils/webTheme';
 import type { WeeklySummaryResult } from '@/src/lib/market/weeklySummary';
+import AdminXPostPanel from '@/components/AdminXPostPanel';
 
 interface WeeklySummaryResponse extends WeeklySummaryResult {
   source: string;
@@ -68,7 +69,7 @@ export default function WeeklySummaryPanel({ onOpenSymbol }: { onOpenSymbol?: (s
             color: data?.reviewWindow ? C.accent : C.textSecondary,
             border: `1px solid ${data?.reviewWindow ? C.accentBorder : C.border}`,
           }}>
-            {data?.reviewWindow ? `Viernes / fin de semana · ${data.weekday}` : 'Avance de la próxima semana'}
+            {data?.reviewWindow ? `Viernes / fin de semana · ${data.weekday} · 14:00–19:00 ET` : 'Avance de la próxima semana'}
           </span>
           {data?.weekLabel && (
             <span style={{ fontSize: 11.5, color: C.textSecondary }}>
@@ -242,6 +243,8 @@ export default function WeeklySummaryPanel({ onOpenSymbol }: { onOpenSymbol?: (s
           </div>
         </>
       )}
+
+      {data && !error && <AdminXPostPanel data={data} />}
     </div>
   );
 }

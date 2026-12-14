@@ -54,6 +54,22 @@ describe('perfiles — estructura', () => {
       expect(item?.minPlan).toBeUndefined();
     }
   });
+
+  it('Precio vs EPS está en todos los perfiles y es gratis', () => {
+    for (const id of PROFILE_IDS) {
+      expect(viewInProfile(id, 'eps-valuation')).toBe(true);
+      const item = PROFILE_NAV[id].flatMap((s) => s.items).find((i) => i.view === 'eps-valuation');
+      expect(item?.minPlan).toBeUndefined();
+    }
+  });
+
+  it('Cerca de EMAs está en todos los perfiles y exige PRO', () => {
+    for (const id of PROFILE_IDS) {
+      expect(viewInProfile(id, 'near-emas')).toBe(true);
+      const item = PROFILE_NAV[id].flatMap((s) => s.items).find((i) => i.view === 'near-emas');
+      expect(item?.minPlan).toBe('pro');
+    }
+  });
 });
 
 describe('perfiles — coherencia del horizonte', () => {

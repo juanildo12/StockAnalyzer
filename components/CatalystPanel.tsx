@@ -5,6 +5,9 @@ import { createPortal } from 'react-dom';
 import { colors as C, radius as R, font as F } from '@/src/utils/webTheme';
 import { useMediaQuery } from '@/src/hooks/useMediaQuery';
 import WeeklySummaryPanel from '@/components/WeeklySummaryPanel';
+import DailySummaryPanel from '@/components/DailySummaryPanel';
+import AdminDailyInsightsCard from '@/components/AdminDailyInsightsCard';
+import type { DailySummaryResponse } from '@/src/lib/market/dailySummaryClient';
 
 interface Catalyst {
   type: string;
@@ -28,12 +31,29 @@ interface CalendarDay {
   events: Catalyst[];
 }
 
+interface CompanyCatalyst {
+  id: string;
+  date: string;
+  time: number;
+  title: string;
+  summary: string;
+  source: string;
+  url: string;
+  category: string;
+  categoryLabel: string;
+  emoji: string;
+  importance: number;
+  impact: 'alto' | 'medio' | 'bajo';
+  sentiment?: string;
+}
+
 interface Roadmap {
   symbol: string;
   name: string;
   price: number;
   changePct: number;
   upcoming: Catalyst[];
+  companyCatalysts?: CompanyCatalyst[];
   news: any[];
   analysts: any[] | null;
   generatedAt: number;
@@ -136,6 +156,16 @@ const TYPE_META: Record<string, { label: string; color: string }> = {
   holiday: { label: 'Festivo', color: '#FBBF24' },
 };
 
+const COMPANY_CAT_COLOR: Record<string, string> = {
+  filings: '#38BDF8',
+  legal: '#F87171',
+  earnings: '#34D399',
+  analyst: '#F472B6',
+  corporate: '#A78BFA',
+  product: '#FBBF24',
+  other: '#8B90A5',
+};
+
 /** Variantes oscuras para el modal blanco (las del tema claro no contrastan). */
 const MODAL_TYPE_COLOR: Record<string, string> = {
   earnings: '#047857',
@@ -157,6 +187,7 @@ function modalImpChip(n: number) {
 const META_LABEL: Record<string, string> = {
   indicator: 'Indicador', forecast: 'Previsto', previous: 'Anterior', actual: 'Real',
   period: 'Periodo', time: 'Hora', hour: 'Sesión', holiday: 'Festivo', closed: 'Cerrado',
+  category: 'Categoría', impact: 'Impacto', sentiment: 'Sentimiento',
 };
 
 function metaValue(v: unknown): string {
@@ -994,6 +1025,39 @@ function MonthCalendar({
   const cellHeight = narrow ? CELL_HEIGHT_MOBILE : CELL_HEIGHT;
   const maxChips = narrow ? CELL_MAX_CHIPS_MOBILE : CELL_MAX_CHIPS;
 
+  const [daily, setDaily] = useState<DailySummaryResponse | null>(null);
+  const [dailyLoading, setDailyLoading] = useState(true);
+  const [dailyError, setDailyError] = useState('');
+
+  const loadDaily = useCallback(async (force = false, quiet = false) => {
+    if (!quiet) setDailyLoading(true);
+    setDailyError('');
+    try {
+      const res = await fetch(`/api/daily-summary${force ? '?force=1' : ''}`, { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || json?.error) throw new Error(json?.error || `HTTP ${res.status}`);
+      setDaily(json);
+    } catch (e) {
+      setDailyError(e instanceof Error ? e.message : 'No se pudo cargar el resumen diario');
+    } finally {
+      if (!quiet) setDailyLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadDaily(); }, [loadDaily]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => { void loadDaily(false, true); }, 5 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void loadDaily(false, true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [loadDaily]);
+
   const navBtn = {
     padding: '5px 11px', borderRadius: R.sm, border: `1px solid ${C.border}`,
     background: C.bgCard, color: C.textSecondary, cursor: 'pointer',
@@ -1032,6 +1096,8 @@ function MonthCalendar({
           </button>
         </div>
       </div>
+
+      <AdminDailyInsightsCard data={daily} onRefresh={() => loadDaily(true)} />
 
       {/* Próximo catalizador del mes */}
       {!loading && (
@@ -1117,6 +1183,13 @@ function MonthCalendar({
       </div>
 
       <WeeklySummaryPanel onOpenSymbol={onOpenSymbol} />
+      <DailySummaryPanel
+        data={daily}
+        loading={dailyLoading}
+        error={dailyError}
+        onRefresh={loadDaily}
+        onOpenSymbol={onOpenSymbol}
+      />
 
       {openDay && (
         <DayDetailModal
@@ -1535,34 +1608,106 @@ export default function CatalystPanel({ onSelectStock }: { onSelectStock?: (symb
             </div>
           )}
 
-          {/* Recent news */}
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: C.accent, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Por qué se mueve · noticias recientes
-            </div>
-            {selected.news.length === 0 && (
-              <div style={{ padding: '18px 16px', borderRadius: R.md, border: `1px dashed ${C.border}`, color: C.textMuted, fontSize: 12.5, textAlign: 'center' }}>
-                Sin noticias recientes.
-              </div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {selected.news.map((n, i) => (
-                <a key={i} href={n.url} target="_blank" rel="noreferrer"
-                  style={{
-                    display: 'block', padding: '10px 14px', borderRadius: R.md, textDecoration: 'none',
-                    border: `1px solid ${C.border}`, background: C.bgCard, transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = C.bgCardHover; e.currentTarget.style.borderColor = C.borderHover; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = C.bgCard; e.currentTarget.style.borderColor = C.border; }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 3 }}>
-                    <span style={{ fontSize: 11, color: C.textMuted }}>{n.source} · {timeAgo(n.datetime)}</span>
+          {/* Catalizadores de la empresa (derivados de noticias) */}
+          {(() => {
+            const events = selected.companyCatalysts || [];
+            return (
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: C.accent, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Catalizadores de la empresa ({events.length || selected.news.length})
                   </div>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: C.textPrimary, lineHeight: 1.4 }}>{n.headline}</div>
-                </a>
-              ))}
-            </div>
-          </div>
+                </div>
+                <div style={{ fontSize: 11.5, color: C.textMuted, marginBottom: 8, lineHeight: 1.5 }}>
+                  Eventos detectados en noticias recientes (filings, legal/regulatorio, resultados, analistas, corporativo, producto). La importancia es una estimación por categoría y palabras clave.
+                </div>
+
+                {events.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {events.map((c) => {
+                      const im = impChip(c.importance);
+                      const color = COMPANY_CAT_COLOR[c.category] || C.textMuted;
+                      const senti = c.sentiment === 'positive'
+                        ? { label: 'Positiva', color: C.positive }
+                        : c.sentiment === 'negative'
+                          ? { label: 'Negativa', color: C.negative }
+                          : null;
+                      return (
+                        <div key={c.id} style={{
+                          display: 'flex', gap: 12, alignItems: 'flex-start',
+                          padding: '12px 14px', borderRadius: R.md,
+                          border: `1px solid ${C.border}`, background: C.bgCard,
+                        }}>
+                          <div style={{
+                            minWidth: 62, textAlign: 'center' as const, padding: '6px 4px', borderRadius: R.sm,
+                            background: im.bg, border: `1px solid ${im.border}`,
+                          }}>
+                            <div style={{ fontSize: 11, fontWeight: 800, color: im.color }}>{im.label}</div>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                              <span style={{
+                                fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: R.full,
+                                background: color + '18', color, border: `1px solid ${color}40`,
+                              }}>
+                                {c.emoji} {c.categoryLabel}
+                              </span>
+                              <span style={{ fontSize: 11, color: C.textMuted }}>{fmtDate(c.date)} · {timeAgo(c.time)}</span>
+                              {senti && (
+                                <span style={{
+                                  fontSize: 10.5, fontWeight: 700, padding: '1px 6px', borderRadius: R.full,
+                                  background: senti.color + '18', color: senti.color, border: `1px solid ${senti.color}40`,
+                                }}>
+                                  {senti.label}
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 14, fontWeight: 700, color: C.textPrimary, lineHeight: 1.4, marginBottom: c.summary ? 3 : 0 }}>
+                              {c.url ? (
+                                <a href={c.url} target="_blank" rel="noreferrer" style={{ color: C.textPrimary, textDecoration: 'none' }}>
+                                  {c.title}
+                                </a>
+                              ) : c.title}
+                            </div>
+                            {c.summary && (
+                              <div style={{ fontSize: 12.5, color: C.textSecondary, lineHeight: 1.5 }}>{c.summary}</div>
+                            )}
+                            <div style={{ fontSize: 11, color: C.textMuted, marginTop: 4 }}>
+                              {c.source}
+                              {c.url && <span> · <a href={c.url} target="_blank" rel="noreferrer" style={{ color: C.accent }}>ver fuente</a></span>}
+                              <span> · Impacto {c.impact} ({c.importance}/100)</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : selected.news.length === 0 ? (
+                  <div style={{ padding: '18px 16px', borderRadius: R.md, border: `1px dashed ${C.border}`, color: C.textMuted, fontSize: 12.5, textAlign: 'center' }}>
+                    Sin noticias recientes para este símbolo.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {selected.news.map((n, i) => (
+                      <a key={i} href={n.url} target="_blank" rel="noreferrer"
+                        style={{
+                          display: 'block', padding: '10px 14px', borderRadius: R.md, textDecoration: 'none',
+                          border: `1px solid ${C.border}`, background: C.bgCard, transition: 'all 0.15s ease',
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.background = C.bgCardHover; e.currentTarget.style.borderColor = C.borderHover; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = C.bgCard; e.currentTarget.style.borderColor = C.border; }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 3 }}>
+                          <span style={{ fontSize: 11, color: C.textMuted }}>{n.source} · {timeAgo(n.datetime)}</span>
+                        </div>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: C.textPrimary, lineHeight: 1.4 }}>{n.headline}</div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 

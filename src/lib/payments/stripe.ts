@@ -6,6 +6,8 @@ import {
   lsUserEmail,
   lsUserId,
 } from "@/src/lib/payments/lemonSqueezy";
+import { getLifetimeConfig, parseLsLifetimeOrder } from "@/src/lib/payments/lifetime";
+import { recordLifetimePurchase } from "@/src/lib/payments/lifetimeStore";
 import {
   getSubscriptionByProvider,
   getSubscriptionByUser,
@@ -269,17 +271,76 @@ export async function createCheckoutSession(
   };
 }
 
+export async function createLifetimeCheckoutSession(
+  userId: string,
+  email: string
+): Promise<CheckoutSessionResult> {
+  const lifetime = getLifetimeConfig();
+  if (!lifetime.enabled) {
+    throw new Error("Lifetime checkout is not configured");
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://stock-analyzer-new.vercel.app";
+
+  const data = await lsFetch("/checkouts", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/vnd.api+json",
+    },
+    body: JSON.stringify({
+      data: {
+        type: "checkouts",
+        attributes: {
+          checkout_data: {
+            email,
+            custom: {
+              userId,
+              plan: "lifetime",
+            },
+          },
+          product_options: {
+            redirect_url: `${appUrl}/lifetime?success=true`,
+          },
+          ...(process.env.LEMONSQUEEZY_TEST_MODE === "1" ? { test_mode: true } : {}),
+        },
+        relationships: {
+          store: {
+            data: {
+              type: "stores",
+              id: process.env.LEMONSQUEEZY_STORE_ID,
+            },
+          },
+          variant: {
+            data: {
+              type: "variants",
+              id: lifetime.variantId,
+            },
+          },
+        },
+      },
+    }),
+  });
+
+  await rememberEmail(userId, email);
+  return {
+    url: data.data.attributes.url,
+    testMode: data.data.attributes.test_mode === true,
+  };
+}
+
 // ─── Customer Portal ─────────────────────────────────────────────────────────
 
 export async function createPortalSession(userId: string): Promise<string> {
   const subscription = await getSubscriptionByUser(userId);
+  const providerSubscriptionId =
+    subscription?.legacyProviderSubscriptionId || subscription?.providerSubscriptionId;
 
-  if (!subscription?.providerSubscriptionId) {
+  if (!providerSubscriptionId) {
     throw new Error("No LemonSqueezy subscription found");
   }
 
   const data = await lsFetch(
-    `/subscriptions/${subscription.providerSubscriptionId}/portal`
+    `/subscriptions/${providerSubscriptionId}/portal`
   );
 
   return data.data.attributes.urls.customer_portal;
@@ -327,6 +388,47 @@ export async function handleWebhook(event: any): Promise<void> {
     : providerId
       ? await getSubscriptionByProvider(providerId)
       : null;
+
+  const lifetime = getLifetimeConfig();
+  const lifetimeOrder = parseLsLifetimeOrder(event, lifetime.variantId);
+  if (eventName === "order_created") {
+    if (!lifetimeOrder) return;
+    const finalUserId = userId || existing?.userId;
+    if (!finalUserId) {
+      console.warn("[LemonSqueezy Webhook] Lifetime order without userId:", providerId);
+      return;
+    }
+    const record: SubscriptionRecord = {
+      ...(existing || {}),
+      userId: finalUserId,
+      email: existing?.email || email || lifetimeOrder.email,
+      provider: "lemonsqueezy",
+      plan: "elite",
+      status: "lifetime",
+      providerSubscriptionId: lifetimeOrder.orderId
+        ? `lifetime_${lifetimeOrder.orderId}`
+        : existing?.providerSubscriptionId,
+      legacyProviderSubscriptionId:
+        existing?.providerSubscriptionId &&
+        !String(existing.providerSubscriptionId).startsWith("lifetime_")
+          ? existing.providerSubscriptionId
+          : existing?.legacyProviderSubscriptionId,
+      providerProductId: lifetimeOrder.productId || existing?.providerProductId,
+      variantId: lifetimeOrder.variantId,
+      orderId: lifetimeOrder.orderId || existing?.orderId,
+      cancelAt: null,
+      updatedAt: new Date(),
+    };
+    await saveSubscription(record);
+    await recordLifetimePurchase(lifetimeOrder.orderId);
+    if (eventId) {
+      await cacheSet(`webhook:lemonsqueezy:${eventId}`, finalUserId, 60 * 60 * 24 * 30);
+    }
+    return;
+  }
+
+  // Un lifetime no debe volver a un estado mensual por eventos antiguos.
+  if ((existing?.status || "").toLowerCase() === "lifetime") return;
 
   const patch = buildLsSubscriptionPatch(eventName, attrs, {
     existingPlan: existing?.plan,
