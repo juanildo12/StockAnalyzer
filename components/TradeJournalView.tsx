@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { colors as C, spacing as S, radius as R, font as F } from '@/src/utils/webTheme';
 import { useSession } from 'next-auth/react';
 
@@ -34,11 +34,15 @@ function isClosedTrade(t: any): boolean {
   return String(t?.status || '').toUpperCase() === 'CLOSED' || t?.exitPrice != null;
 }
 
+function entryOf(t: any) {
+  return t?.entryPrice != null ? Number(t.entryPrice) : t?.premium != null ? Number(t.premium) : null;
+}
+
 /** WIN/LOSS/BE a partir del outcome; si falta, se deduce del P&L (entry vs exit). */
 function tradeResult(t: any): 'WIN' | 'LOSS' | 'BE' | null {
   const o = String(t?.outcome || '').toUpperCase();
   if (o === 'WIN' || o === 'LOSS' || o === 'BE') return o;
-  const entry = t?.entryPrice != null ? Number(t.entryPrice) : t?.premium != null ? Number(t.premium) : null;
+  const entry = entryOf(t);
   const exit = t?.exitPrice != null ? Number(t.exitPrice) : null;
   if (entry != null && exit != null) {
     const pnl = exit - entry;
@@ -82,6 +86,16 @@ function fmtUsd(n: any) {
   const sign = v >= 0 ? '+' : '';
   return sign + v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 }
+function fmtDate(value: any) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function fmtPrice(n: any) {
+  if (n == null || isNaN(Number(n))) return '—';
+  return `$${Number(n).toFixed(2)}`;
+}
 
 export default function TradeJournalView() {
   const { data: session } = useSession();
@@ -94,8 +108,11 @@ export default function TradeJournalView() {
   const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
   const [modal, setModal] = useState(false);
   const [closeModal, setCloseModal] = useState<Trade | null>(null);
+  const [detailTrade, setDetailTrade] = useState<Trade | null>(null);
   const [form, setForm] = useState<any>({ symbol: '', direction: 'CALL', qty: 1, entryPrice: '', target: '', stop: '', notes: '' });
   const [closeForm, setCloseForm] = useState<any>({ exitPrice: '', outcome: 'WIN', notes: '' });
+  const [autoCloseNotice, setAutoCloseNotice] = useState<string | null>(null);
+  const stopAttempts = useRef<Set<string>>(new Set());
 
   const loadLocal = () => {
     try {
@@ -104,9 +121,9 @@ export default function TradeJournalView() {
     } catch { return []; }
   };
 
-  const fetchQuotes = async (all: Trade[]) => {
+  const fetchQuotes = async (all: Trade[]): Promise<Record<string, ContractQuote>> => {
     const open = all.filter((t) => !isClosedTrade(t) && t.contractStrike != null && t.contractExpiry != null);
-    if (open.length === 0) { setQuotes({}); return; }
+    if (open.length === 0) { setQuotes({}); return {}; }
     const contracts = open.map((t) => ({
       symbol: t.symbol,
       type: String(t.contractType || t.direction || 'CALL').toUpperCase(),
@@ -114,6 +131,7 @@ export default function TradeJournalView() {
       expiry: t.contractExpiry,
     }));
     setQuotesLoading(true);
+    let result: Record<string, ContractQuote> = {};
     try {
       const res = await fetch('/api/trade-journal/quotes', {
         method: 'POST',
@@ -121,11 +139,91 @@ export default function TradeJournalView() {
         body: JSON.stringify({ contracts }),
       });
       const json = await res.json();
-      setQuotes(json?.quotes || {});
+      result = json?.quotes || {};
+      setQuotes(result);
     } catch {
       setQuotes({});
     }
     setQuotesLoading(false);
+    return result;
+  };
+
+  /**
+   * Cierra automáticamente los trades abiertos cuando el precio toca su stop.
+   *
+   * Los trades de Trade Picks guardan `stop` en precio de la ACCIÓN (igual que
+   * la resolución de picks) → se compara con el spot. Los manuales usan la
+   * prima del contrato → se comparan con el mark. Nunca se cierra a ciegas:
+   * exige un precio en vivo y que el stop esté del lado correcto de la entrada.
+   */
+  const autoCloseStops = async (all: Trade[], quotesMap: Record<string, ContractQuote>): Promise<boolean> => {
+    const exitDate = new Date().toISOString();
+    let closedCount = 0;
+
+    for (const t of all) {
+      if (isClosedTrade(t) || t.stop == null) continue;
+      if (stopAttempts.current.has(t.id)) continue;
+
+      const stop = Number(t.stop);
+      if (!Number.isFinite(stop) || stop <= 0) continue;
+
+      const dir = String(t.direction || t.contractType || 'CALL').toUpperCase();
+      const stockStop = t.source === 'trade-picks' || t.pickSnapshot?.entry != null;
+      const q = quotesMap[contractKey(t)];
+      const spot = q?.spot ?? null;
+      const mark = q?.price ?? null;
+
+      let hit = false;
+      let trigger = '';
+      if (stockStop) {
+        const entryStock = Number(t.pickSnapshot?.entry);
+        if (Number.isFinite(entryStock)) {
+          // Stop mal ubicado respecto a la entrada → no cerrar por error.
+          if (dir === 'PUT' ? stop <= entryStock : stop >= entryStock) continue;
+        }
+        if (spot == null) continue;
+        hit = dir === 'PUT' ? spot >= stop : spot <= stop;
+        trigger = `spot $${spot.toFixed(2)}`;
+      } else {
+        const entryPremium = Number(t.entryPrice ?? t.premium);
+        if (Number.isFinite(entryPremium) && stop >= entryPremium) continue;
+        if (mark == null) continue;
+        hit = mark <= stop;
+        trigger = `prima $${mark.toFixed(2)}`;
+      }
+
+      if (!hit || mark == null) continue;
+
+      stopAttempts.current.add(t.id);
+      const patch = {
+        status: 'CLOSED',
+        exitPrice: mark,
+        outcome: 'LOSS',
+        exitDate,
+        notes: t.notes
+          ? `${t.notes}\nCierre automático por stop (SL): ${trigger} tocó $${stop.toFixed(2)}.`
+          : `Cierre automático por stop (SL): ${trigger} tocó $${stop.toFixed(2)}.`,
+      };
+
+      if (isLocalTrade(t)) {
+        updateLocalTrade(t.id, patch);
+        closedCount += 1;
+      } else {
+        try {
+          const res = await fetch(`/api/trade-journal/${t.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(patch),
+          });
+          if (res.ok) closedCount += 1;
+        } catch {}
+      }
+    }
+
+    if (closedCount > 0) {
+      setAutoCloseNotice(`${closedCount} ${closedCount === 1 ? 'trade cerrado' : 'trades cerrados'} automáticamente por stop (SL).`);
+    }
+    return closedCount > 0;
   };
 
   const load = async () => {
@@ -142,7 +240,11 @@ export default function TradeJournalView() {
       const localTrades = loadLocal();
       const all = [...serverTrades, ...localTrades].sort((a,b) => new Date(b.entryDate || b.createdAt).getTime() - new Date(a.entryDate || a.createdAt).getTime());
       setTrades(all);
-      fetchQuotes(all);
+      const liveQuotes = await fetchQuotes(all);
+      if (await autoCloseStops(all, liveQuotes)) {
+        setLoading(false);
+        return load();
+      }
       // Recomputar siempre desde los trades combinados (servidor + localStorage),
       // porque el endpoint de stats no ve los trades guardados localmente.
       const closed = all.filter(isClosedTrade);
@@ -232,15 +334,38 @@ export default function TradeJournalView() {
     load();
   };
 
+  const openCloseModal = (t: Trade) => {
+    const closed = isClosedTrade(t);
+    const mark = quotes[contractKey(t)]?.price ?? null;
+    setCloseModal(t);
+    setCloseForm({
+      exitPrice: t.exitPrice != null
+        ? String(Number(t.exitPrice))
+        : mark != null ? mark.toFixed(2) : '',
+      outcome: t.outcome || 'WIN',
+      notes: '',
+    });
+  };
+
   const closeTrade = async () => {
     if (!closeModal) return;
+    const alreadyClosed = isClosedTrade(closeModal);
+    const mark = quotes[contractKey(closeModal)]?.price ?? null;
+    const exitPrice = closeForm.exitPrice ? Number(closeForm.exitPrice) : mark;
+    if (exitPrice == null || !Number.isFinite(exitPrice)) {
+      alert('Introduce el precio de salida: sin él no se puede calcular el P&L del trade.');
+      return;
+    }
     const patch: any = {
       status: 'CLOSED',
-      exitPrice: closeForm.exitPrice ? Number(closeForm.exitPrice) : null,
+      exitPrice,
       outcome: closeForm.outcome,
-      exitDate: new Date().toISOString(),
       notes: closeForm.notes || closeModal.notes,
     };
+    // Al completar un trade ya cerrado se conserva su fecha de salida.
+    if (!alreadyClosed || !closeModal.exitDate) {
+      patch.exitDate = new Date().toISOString();
+    }
     if (isLocalTrade(closeModal)) {
       updateLocalTrade(closeModal.id, patch);
     } else {
@@ -272,8 +397,6 @@ export default function TradeJournalView() {
     load();
   };
 
-  const entryOf = (t: any) => (t.entryPrice != null ? Number(t.entryPrice) : t.premium != null ? Number(t.premium) : null);
-
   const tradePnl = (t: any): { pnl: number | null; mark: number | null; source?: string } => {
     const qty = Number(t.qty || 1);
     const entry = entryOf(t);
@@ -295,6 +418,7 @@ export default function TradeJournalView() {
   }, 0);
   const openCount = trades.filter((t) => !isClosedTrade(t)).length;
   const openQuoted = trades.filter((t) => !isClosedTrade(t) && tradePnl(t).pnl != null).length;
+  const closedMissingExit = trades.filter((t) => isClosedTrade(t) && t.exitPrice == null).length;
   const visibleTrades = filter === 'ALL' ? trades : trades.filter((t) => (filter === 'CLOSED' ? isClosedTrade(t) : !isClosedTrade(t)));
 
   if (!session) {
@@ -312,6 +436,21 @@ export default function TradeJournalView() {
           <button onClick={() => setModal(true)} style={{ padding: '8px 14px', borderRadius: R.md, border: `1px solid ${C.accent}`, background: C.accent + '22', color: C.accent, fontWeight: 700, cursor: 'pointer' }}>+ Añadir trade</button>
         </div>
       </div>
+
+      {autoCloseNotice && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: S.sm, marginBottom: S.md, padding: '9px 12px', borderRadius: R.md, border: `1px solid ${C.warningBorder ?? C.border}`, background: C.warningBg ?? C.bgElevated, color: C.warning ?? C.textSecondary, fontSize: F.sizeSm }}>
+          <span>{autoCloseNotice}</span>
+          <button onClick={() => setAutoCloseNotice(null)} style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}>✕</button>
+        </div>
+      )}
+
+      {closedMissingExit > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: S.sm, marginBottom: S.md, padding: '9px 12px', borderRadius: R.md, border: `1px solid ${C.warningBorder ?? C.border}`, background: C.warningBg ?? C.bgElevated, color: C.warning ?? C.textSecondary, fontSize: F.sizeSm }}>
+          <span>
+            {closedMissingExit} trade{closedMissingExit > 1 ? 's' : ''} cerrado{closedMissingExit > 1 ? 's' : ''} sin precio de salida: su P&L no se cuenta. Pulsa <strong>Completar salida</strong> en la fila para calcularlo.
+          </span>
+        </div>
+      )}
 
       {stats && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: S.sm, marginBottom: S.lg }}>
@@ -361,9 +500,11 @@ export default function TradeJournalView() {
                   const { pnl, mark, source } = tradePnl(t);
                   const isOpen = !isClosedTrade(t);
                   return (
-                    <tr key={t.id} style={{ borderTop: `1px solid ${C.border}` }}>
+                    <tr key={t.id} onClick={() => setDetailTrade(t)} style={{ borderTop: `1px solid ${C.border}`, cursor: 'pointer' }}>
                       <td style={td}>{new Date(t.entryDate).toLocaleDateString('es-ES')}</td>
-                      <td style={{ ...td, fontWeight: 700, color: C.textPrimary }}>{t.symbol}</td>
+                      <td style={{ ...td, fontWeight: 700, color: C.textPrimary }}>
+                        <button onClick={(e) => { e.stopPropagation(); setDetailTrade(t); }} style={{ background: 'none', border: 'none', padding: 0, margin: 0, color: C.accent, fontWeight: 800, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t.symbol}</button>
+                      </td>
                       <td style={{ ...td, color: t.direction === 'CALL' ? '#22c55e' : '#ef4444', fontWeight: 700 }}>{t.direction}</td>
                       <td style={td}>{t.qty}</td>
                       <td style={td}>{t.entryPrice != null ? `$${Number(t.entryPrice).toFixed(2)}` : t.premium != null ? `$${Number(t.premium).toFixed(2)}` : '—'}</td>
@@ -382,8 +523,9 @@ export default function TradeJournalView() {
                       </td>
                       <td style={td}>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          {!isClosedTrade(t) && <button onClick={() => { setCloseModal(t); setCloseForm({ exitPrice: '', outcome: 'WIN', notes: '' }); }} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.textPrimary, borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Cerrar</button>}
-                          <button onClick={() => delTrade(t)} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: '#ef4444', borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Borrar</button>
+                          {!isClosedTrade(t) && <button onClick={(e) => { e.stopPropagation(); openCloseModal(t); }} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: C.textPrimary, borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Cerrar</button>}
+                          {isClosedTrade(t) && t.exitPrice == null && <button onClick={(e) => { e.stopPropagation(); openCloseModal(t); }} title="Añadir el precio de salida para calcular el P&L" style={{ border: `1px solid ${C.accent}`, background: C.accent + '18', color: C.accent, borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer', fontWeight: 700 }}>Completar salida</button>}
+                          <button onClick={(e) => { e.stopPropagation(); delTrade(t); }} style={{ border: `1px solid ${C.border}`, background: 'transparent', color: '#ef4444', borderRadius: R.sm, padding: '2px 8px', cursor: 'pointer' }}>Borrar</button>
                         </div>
                       </td>
                     </tr>
@@ -442,17 +584,29 @@ export default function TradeJournalView() {
       )}
 
       {closeModal && (
-        <Modal title="Cerrar trade" onClose={() => setCloseModal(null)}>
-          <div style={{ color: C.textSecondary, fontSize: F.sizeSm, marginBottom: S.sm }}>{closeModal.symbol} {closeModal.direction} · Entrada ${closeModal.entryPrice}</div>
+        <Modal title={isClosedTrade(closeModal) ? 'Completar salida' : 'Cerrar trade'} onClose={() => setCloseModal(null)}>
+          <div style={{ color: C.textSecondary, fontSize: F.sizeSm, marginBottom: S.sm }}>
+            {closeModal.symbol} {closeModal.direction} · Entrada {entryOf(closeModal) != null ? `$${Number(entryOf(closeModal)).toFixed(2)}` : '—'}
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.sm }}>
             <Field label="Precio salida (contrato)"><input type="number" step="0.01" value={closeForm.exitPrice} onChange={(e) => setCloseForm({ ...closeForm, exitPrice: e.target.value })} style={inp} /></Field>
             <Field label="Resultado"><select value={closeForm.outcome} onChange={(e) => setCloseForm({ ...closeForm, outcome: e.target.value })} style={inp}><option value="WIN">WIN</option><option value="LOSS">LOSS</option><option value="BE">BREAK EVEN</option><option value="EXPIRED">EXPIRADO</option></select></Field>
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button onClick={() => setCloseModal(null)} style={btnGhost}>Cancelar</button>
-            <button onClick={closeTrade} style={btnAccent}>Cerrar trade</button>
+            <button onClick={closeTrade} style={btnAccent}>{isClosedTrade(closeModal) ? 'Guardar salida' : 'Cerrar trade'}</button>
           </div>
         </Modal>
+      )}
+
+      {detailTrade && (
+        <TradeDetailModal
+          trade={detailTrade}
+          quote={quotes[contractKey(detailTrade)]}
+          onClose={() => setDetailTrade(null)}
+          onCloseTrade={() => { setDetailTrade(null); openCloseModal(detailTrade); }}
+          onDelete={() => { const t = detailTrade; setDetailTrade(null); delTrade(t); }}
+        />
       )}
     </div>
   );
@@ -488,4 +642,104 @@ function Modal({ title, children, onClose }: any) {
       <div style={{ display: 'grid', gap: S.sm }}>{children}</div>
     </div>
   </div>;
+}
+
+function DetailRow({ label, value, color }: { label: string; value: any; color?: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', borderBottom: `1px solid ${C.borderSubtle ?? C.border}` }}>
+      <span style={{ fontSize: F.sizeXs, color: C.textMuted }}>{label}</span>
+      <span style={{ fontSize: F.sizeSm, color: color || C.textPrimary, fontWeight: 600, textAlign: 'right', wordBreak: 'break-word' }}>{value ?? '—'}</span>
+    </div>
+  );
+}
+
+function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: { trade: any; quote?: ContractQuote; onClose: () => void; onCloseTrade: () => void; onDelete: () => void }) {
+  const isOpen = !isClosedTrade(t);
+  const entry = entryOf(t);
+  const exit = t.exitPrice != null ? Number(t.exitPrice) : null;
+  const mark = quote?.price ?? null;
+  const qty = Number(t.qty || 1);
+  const pnl = (() => {
+    if (entry != null && exit != null) return (exit - entry) * qty * 100;
+    if (isOpen && entry != null && mark != null) return (mark - entry) * qty * 100;
+    return null;
+  })();
+  const result = tradeResult(t) || t.outcome || (isOpen ? 'ABIERTO' : '—');
+  const snap = t.pickSnapshot || {};
+  const contract = snap.contract || {};
+  const strike = t.contractStrike ?? contract.strike;
+  const expiry = t.contractExpiry ?? contract.expiration;
+  const dirColor = t.direction === 'CALL' ? '#22c55e' : t.direction === 'PUT' ? '#ef4444' : C.textPrimary;
+  const resultColor = result === 'WIN' ? '#22c55e' : result === 'LOSS' ? '#ef4444' : result === 'ABIERTO' ? '#f59e0b' : C.textSecondary;
+  const contractLabel = (strike != null || expiry)
+    ? `${t.symbol} ${expiry ? new Date(expiry).toLocaleDateString('es-ES') : ''} ${strike != null ? `$${Number(strike).toFixed(2)}` : ''} ${String(t.contractType || t.direction || '').toUpperCase()}`.trim()
+    : `${t.symbol} ${String(t.direction || '').toUpperCase()}`;
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 120 }} onClick={onClose}>
+      <div style={{ width: 'min(680px, 95vw)', maxHeight: '88vh', overflowY: 'auto', background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: R.lg, padding: S.lg }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: S.md }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: F.sizeXl, fontWeight: 900, color: C.textPrimary }}>{t.symbol}</span>
+              <span style={{ fontSize: F.sizeSm, fontWeight: 800, color: dirColor }}>{String(t.direction || '').toUpperCase()}</span>
+              <span style={{ padding: '2px 8px', borderRadius: R.full, fontSize: F.sizeXs, fontWeight: 700, color: resultColor, background: resultColor + '1a', border: `1px solid ${resultColor}44` }}>{result}</span>
+            </div>
+            <div style={{ marginTop: 4, fontSize: F.sizeSm, color: C.textSecondary }}>{contractLabel}</div>
+          </div>
+          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: C.textMuted, cursor: 'pointer', fontSize: 18 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: S.sm, marginBottom: S.md }}>
+          <Card label="P&L" value={pnl == null ? '—' : fmtUsd(pnl)} color={pnl == null ? undefined : pnl >= 0 ? '#22c55e' : '#ef4444'} />
+          <Card label="Entrada" value={fmtPrice(entry)} />
+          <Card label={isOpen ? 'Mark actual' : 'Salida'} value={fmtPrice(isOpen ? mark : exit)} />
+          <Card label="R:R" value={t.riskReward != null ? String(t.riskReward) : '—'} />
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: S.md }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: R.md, padding: S.md }}>
+            <div style={{ fontSize: F.sizeSm, fontWeight: 800, color: C.textPrimary, marginBottom: 6 }}>Operación</div>
+            <DetailRow label="Estado" value={isOpen ? 'ABIERTO' : 'CERRADO'} color={isOpen ? '#f59e0b' : C.textSecondary} />
+            <DetailRow label="Fecha entrada" value={fmtDate(t.entryDate)} />
+            <DetailRow label="Fecha salida" value={fmtDate(t.exitDate)} />
+            <DetailRow label="Cantidad" value={qty} />
+            <DetailRow label="Precio entrada" value={fmtPrice(entry)} />
+            <DetailRow label="Precio salida" value={fmtPrice(exit)} />
+            <DetailRow label="Target" value={fmtPrice(t.target)} />
+            <DetailRow label="Stop" value={fmtPrice(t.stop)} />
+            <DetailRow label="Resultado" value={result} color={resultColor} />
+            <DetailRow label="Fuente" value={t.source || '—'} />
+          </div>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: R.md, padding: S.md }}>
+            <div style={{ fontSize: F.sizeSm, fontWeight: 800, color: C.textPrimary, marginBottom: 6 }}>Contrato / Setup</div>
+            <DetailRow label="Contrato" value={contractLabel} />
+            <DetailRow label="Strike" value={strike != null ? fmtPrice(strike) : '—'} />
+            <DetailRow label="Expiración" value={expiry ? fmtDate(expiry) : '—'} />
+            <DetailRow label="Tipo" value={String(t.contractType || t.direction || '—').toUpperCase()} color={dirColor} />
+            <DetailRow label="Prima (contrato)" value={fmtPrice(t.premium ?? contract.premium)} />
+            <DetailRow label="Bid / Ask" value={(contract.bid != null || contract.ask != null) ? `${fmtPrice(contract.bid)} / ${fmtPrice(contract.ask)}` : '—'} />
+            <DetailRow label="Delta" value={contract.delta != null ? Number(contract.delta).toFixed(3) : '—'} />
+            <DetailRow label="IV" value={contract.iv != null ? `${(Number(contract.iv) * (Number(contract.iv) <= 3 ? 100 : 1)).toFixed(1)}%` : '—'} />
+            <DetailRow label="Setup" value={snap.setupState || '—'} />
+            <DetailRow label="Score" value={snap.score != null ? Number(snap.score).toFixed(1) : '—'} />
+            <DetailRow label="Entrada subyacente" value={fmtPrice(snap.entry)} />
+          </div>
+        </div>
+
+        {(t.notes || contract.symbol) && (
+          <div style={{ marginTop: S.md, border: `1px solid ${C.border}`, borderRadius: R.md, padding: S.md }}>
+            <div style={{ fontSize: F.sizeSm, fontWeight: 800, color: C.textPrimary, marginBottom: 6 }}>Notas</div>
+            <div style={{ fontSize: F.sizeSm, color: C.textSecondary, whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{t.notes || '—'}</div>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: S.lg, flexWrap: 'wrap' }}>
+          <button onClick={onDelete} style={{ ...btnGhost, color: '#ef4444', borderColor: '#ef444455' }}>Borrar</button>
+          {isOpen && <button onClick={onCloseTrade} style={btnAccent}>Cerrar trade</button>}
+          <button onClick={onClose} style={btnGhost}>Cerrar detalle</button>
+        </div>
+      </div>
+    </div>
+  );
 }
