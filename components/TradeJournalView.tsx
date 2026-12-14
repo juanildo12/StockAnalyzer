@@ -463,6 +463,7 @@ export default function TradeJournalView() {
           <p style={{ margin: '4px 0 0', color: C.textSecondary, fontSize: F.sizeSm }}>Lleva tus ejecuciones reales y calcula tu win rate</p>
         </div>
         <div style={{ display: 'flex', gap: S.sm, flexWrap: 'wrap' }}>
+          <button onClick={() => load()} disabled={loading || quotesLoading} style={{ padding: '8px 14px', borderRadius: R.md, border: `1px solid ${C.border}`, background: 'transparent', color: C.textSecondary, fontWeight: 700, cursor: loading || quotesLoading ? 'default' : 'pointer', opacity: loading || quotesLoading ? 0.7 : 1 }}>{loading || quotesLoading ? 'Actualizando…' : 'Actualizar'}</button>
           <button onClick={() => setModal(true)} style={{ padding: '8px 14px', borderRadius: R.md, border: `1px solid ${C.accent}`, background: C.accent + '22', color: C.accent, fontWeight: 700, cursor: 'pointer' }}>+ Añadir trade</button>
         </div>
       </div>
