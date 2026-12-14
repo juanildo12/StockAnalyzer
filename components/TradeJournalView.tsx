@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { colors as C, spacing as S, radius as R, font as F } from '@/src/utils/webTheme';
+import { priceOptionAt } from '@/src/lib/options/tradeRisk';
 import { useSession } from 'next-auth/react';
 
 type Trade = any;
@@ -108,6 +109,31 @@ function fmtDateOnly(value: any) {
 function fmtPrice(n: any) {
   if (n == null || isNaN(Number(n))) return '—';
   return `$${Number(n).toFixed(2)}`;
+}
+
+function premiumLevels(t: any): { target: number; stop: number } | null {
+  const snap = t?.pickSnapshot || {};
+  const contract = snap.contract || {};
+  const entry = Number(snap.entry);
+  const target = Number(t?.target);
+  const stop = Number(t?.stop);
+  const strike = Number(t?.contractStrike ?? contract.strike);
+  const premium = Number(t?.premium ?? contract.premium ?? t?.entryPrice);
+  const iv = Number(contract.impliedVolatility ?? 0);
+  const dte = Number(contract.daysToExpiration ?? 0);
+  const delta = contract.delta != null ? Number(contract.delta) : null;
+  const isCall = String(t?.contractType || t?.direction || 'CALL').toUpperCase() === 'CALL';
+  if (![entry, target, stop, strike, premium].every(Number.isFinite) || entry <= 0 || premium <= 0) return null;
+  const input = { entry, target, stop, strike, premium, iv, dte, isCall, delta };
+  return {
+    target: priceOptionAt(input, target, entry),
+    stop: priceOptionAt(input, stop, entry),
+  };
+}
+
+function levelText(kind: 'tp' | 'sl', price: any, premium?: number | null) {
+  const p = price != null && Number.isFinite(Number(price)) ? Number(price).toFixed(2) : '—';
+  return `${kind} ${p}${premium != null && Number.isFinite(premium) ? `(${premium.toFixed(2)})` : ''}`;
 }
 
 export default function TradeJournalView() {
@@ -518,7 +544,7 @@ export default function TradeJournalView() {
                   <th style={th}>Dirección</th>
                   <th style={th}>Qty</th>
                   <th style={th}>Entrada</th>
-                  <th style={th}>Target/Stop</th>
+                  <th style={th} title="Nivel de la acción y prima estimada de la opción">tp/sl</th>
                   <th style={th}>Salida</th>
                   <th style={th} title={quotesLoading ? 'Actualizando precios…' : 'Mark-to-market (mid)'}>Actual</th>
                   <th style={th}>Estado</th>
@@ -533,6 +559,7 @@ export default function TradeJournalView() {
                   const isOpen = !isClosedTrade(t);
                   const spot = spotOf(t);
                   const stopNum = t.stop != null ? Number(t.stop) : null;
+                  const pl = premiumLevels(t);
                   const dir = String(t.direction || t.contractType || 'CALL').toUpperCase();
                   const nearStop = isOpen && spot != null && stopNum != null && Number.isFinite(stopNum)
                     ? (dir === 'PUT' ? (stopNum - spot) / stopNum <= 0.01 : (spot - stopNum) / stopNum <= 0.01)
@@ -549,7 +576,11 @@ export default function TradeJournalView() {
                       <td style={{ ...td, color: t.direction === 'CALL' ? '#22c55e' : '#ef4444', fontWeight: 700 }}>{t.direction}</td>
                       <td style={td}>{t.qty}</td>
                       <td style={td}>{t.entryPrice != null ? `$${Number(t.entryPrice).toFixed(2)}` : t.premium != null ? `$${Number(t.premium).toFixed(2)}` : '—'}</td>
-                      <td style={td}>{t.target != null ? `T $${Number(t.target).toFixed(2)}` : ''} {t.stop != null ? `/ S $${Number(t.stop).toFixed(2)}` : ''}</td>
+                      <td style={td}>
+                        <span style={{ color: C.positive }}>{levelText('tp', t.target, pl?.target)}</span>
+                        {' · '}
+                        <span style={{ color: C.negative }}>{levelText('sl', t.stop, pl?.stop)}</span>
+                      </td>
                       <td style={td}>{t.exitPrice != null ? `$${Number(t.exitPrice).toFixed(2)}` : '—'}</td>
                       <td style={td}>
                         {isOpen && mark != null
@@ -707,6 +738,7 @@ function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: 
   })();
   const result = tradeResult(t) || t.outcome || (isOpen ? 'ABIERTO' : '—');
   const snap = t.pickSnapshot || {};
+  const pl = premiumLevels(t);
   const contract = snap.contract || {};
   const strike = t.contractStrike ?? contract.strike;
   const expiry = t.contractExpiry ?? contract.expiration;
@@ -749,8 +781,8 @@ function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: 
             <DetailRow label="Precio acción" value={quote?.spot != null ? fmtPrice(quote.spot) : '—'} />
             <DetailRow label="Precio entrada" value={fmtPrice(entry)} />
             <DetailRow label="Precio salida" value={fmtPrice(exit)} />
-            <DetailRow label="Target" value={fmtPrice(t.target)} />
-            <DetailRow label="Stop" value={fmtPrice(t.stop)} />
+            <DetailRow label="tp" value={levelText('tp', t.target, pl?.target)} color={C.positive} />
+            <DetailRow label="sl" value={levelText('sl', t.stop, pl?.stop)} color={C.negative} />
             <DetailRow label="Resultado" value={result} color={resultColor} />
             <DetailRow label="Fuente" value={t.source || '—'} />
           </div>
