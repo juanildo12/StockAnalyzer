@@ -5,6 +5,8 @@ import { colors as C, radius as R } from '@/src/utils/webTheme';
 import { computePremiumRiskBenefit, contractsForRisk, priceOptionAt } from '@/src/lib/options/tradeRisk';
 import { PROFILES, type TraderProfile } from '@/src/lib/navigation/profiles';
 import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
+import { isAdminEmail } from '@/src/lib/admin';
+import { useSession } from 'next-auth/react';
 import GammaLevelsPanel from './GammaLevelsPanel';
 
 interface ContractData {
@@ -333,6 +335,49 @@ function emaEntryIdea(pick: TradePick) {
   };
 }
 
+function shortExpiration(value?: string | null) {
+  if (!value) return null;
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return String(value);
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  return `${Number(match[3])} ${months[Number(match[2]) - 1] || ''}`.trim();
+}
+
+function buildTradePickPost(input: {
+  symbol: string;
+  direction: 'CALL' | 'PUT';
+  score: number;
+  target: number;
+  stop: number;
+  targetPremium?: number | null;
+  stopPremium?: number | null;
+  riskReward: number;
+  entryPremium: number;
+  contract?: ContractData | null;
+  profileLabel?: string;
+  emaIdea?: { label: string; price: number; premium: number; rr: number } | null;
+}) {
+  const contract = input.contract;
+  const contractLine = contract
+    ? `Strike $${fmt(contract.strike)}${input.direction === 'PUT' ? 'P' : 'C'} · Vence ${shortExpiration(contract.expiration) || 'N/A'} · Prima $${fmt(contract.premium)}`
+    : '';
+  const emaLine = input.emaIdea
+    ? `Alternativa: orden en $${fmt(input.emaIdea.price)} (${input.emaIdea.label}) · prima estimada $${fmt(input.emaIdea.premium)} · R/R ${fmt(input.emaIdea.rr, 1)}`
+    : '';
+  const lines = [
+    `Trade pick: $${input.symbol}${input.profileLabel ? ` · ${input.profileLabel}` : ''}`,
+    '',
+    `Score ${fmt(input.score, 0)}/100 · ${input.direction}`,
+    `tp ${fmt(input.target)}(${input.targetPremium != null ? fmt(input.targetPremium) : '—'}) · sl ${fmt(input.stop)}(${input.stopPremium != null ? fmt(input.stopPremium) : '—'}) · R/R ${fmt(input.riskReward, 1)}`,
+    `Prima de entrada: $${fmt(input.entryPremium)}`,
+    ...(contractLine ? [contractLine] : []),
+    ...(emaLine ? [emaLine] : []),
+    '',
+    '#OptionsTrading #ProspectorPick',
+  ];
+  return lines.join('\n');
+}
+
 function LevelValue({ kind, price, premium, color }: { kind: 'tp' | 'sl'; price: number; premium?: number | null; color?: string }) {
   return (
     <span style={{ color }}>
@@ -396,6 +441,7 @@ function DeltaExposureMini({ symbol, direction }: { symbol: string; direction: '
 }
 
 export default function TradePickView({ profile = 'swing' }: { profile?: TraderProfile }) {
+  const { data: session } = useSession();
   const [scanning, setScanning] = useState(false);
   const [currentPick, setCurrentPick] = useState<TradePick | null>(null);
   const [history, setHistory] = useState<TradePick[]>([]);
@@ -536,6 +582,23 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
 
   const rb = currentPick ? riskBenefitFor(currentPick) : null;
   const entryIdea = currentPick ? emaEntryIdea(currentPick) : null;
+  const canSharePick = isAdminEmail(session?.user?.email);
+  const shareHref = currentPick && canSharePick
+    ? `https://x.com/intent/tweet?text=${encodeURIComponent(buildTradePickPost({
+        symbol: currentPick.symbol,
+        direction: currentPick.direction,
+        score: currentPick.score,
+        target: currentPick.target,
+        stop: currentPick.stop,
+        targetPremium: rb?.targetPremium,
+        stopPremium: rb?.stopPremium,
+        riskReward: currentPick.riskReward,
+        entryPremium: currentPick.contract?.premium ?? 0,
+        contract: currentPick.contract,
+        profileLabel: PROFILES[profile]?.label,
+        emaIdea: entryIdea,
+      }))}`
+    : '';
   const qColor = rb ? (rb.quality.label === 'alta' ? C.positive : rb.quality.label === 'media' ? C.warning : C.negative) : C.textMuted;
   const contracts = rb ? contractsForRisk(Math.abs(rb.riskPerContract), RISK_PER_TRADE) : 0;
 
@@ -659,6 +722,25 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
               {grade?.label} — {currentPick.score}/100
             </div>
           </div>
+
+          {shareHref && (
+            <a
+              href={shareHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Abre un borrador listo para publicar en X"
+              style={{
+                width: '100%', marginBottom: '10px', padding: '10px 14px',
+                background: '#1D9BF018', border: '1px solid #1D9BF055', color: '#7DD3FC',
+                borderRadius: R.md, cursor: 'pointer', fontSize: '13px', fontWeight: 700,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                textDecoration: 'none',
+              }}
+            >
+              Compartir este pick en X
+              <span style={{ fontSize: 9.5, fontWeight: 800, padding: '2px 6px', borderRadius: 999, border: '1px solid #1D9BF055', color: '#7DD3FC' }}>ADMIN</span>
+            </a>
+          )}
 
           {/* Niveles gamma del símbolo del pick */}
           <button
