@@ -92,6 +92,19 @@ function fmtDate(value: any) {
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
 }
+function fmtDateOnly(value: any) {
+  if (!value) return '—';
+  const s = String(value);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 function fmtPrice(n: any) {
   if (n == null || isNaN(Number(n))) return '—';
   return `$${Number(n).toFixed(2)}`;
@@ -672,7 +685,7 @@ function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: 
   const dirColor = t.direction === 'CALL' ? '#22c55e' : t.direction === 'PUT' ? '#ef4444' : C.textPrimary;
   const resultColor = result === 'WIN' ? '#22c55e' : result === 'LOSS' ? '#ef4444' : result === 'ABIERTO' ? '#f59e0b' : C.textSecondary;
   const contractLabel = (strike != null || expiry)
-    ? `${t.symbol} ${expiry ? new Date(expiry).toLocaleDateString('es-ES') : ''} ${strike != null ? `$${Number(strike).toFixed(2)}` : ''} ${String(t.contractType || t.direction || '').toUpperCase()}`.trim()
+    ? `${t.symbol} ${expiry ? fmtDateOnly(expiry) : ''} ${strike != null ? `$${Number(strike).toFixed(2)}` : ''} ${String(t.contractType || t.direction || '').toUpperCase()}`.trim()
     : `${t.symbol} ${String(t.direction || '').toUpperCase()}`;
 
   return (
@@ -715,7 +728,7 @@ function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: 
             <div style={{ fontSize: F.sizeSm, fontWeight: 800, color: C.textPrimary, marginBottom: 6 }}>Contrato / Setup</div>
             <DetailRow label="Contrato" value={contractLabel} />
             <DetailRow label="Strike" value={strike != null ? fmtPrice(strike) : '—'} />
-            <DetailRow label="Expiración" value={expiry ? fmtDate(expiry) : '—'} />
+            <DetailRow label="Expiración" value={expiry ? fmtDateOnly(expiry) : '—'} />
             <DetailRow label="Tipo" value={String(t.contractType || t.direction || '—').toUpperCase()} color={dirColor} />
             <DetailRow label="Prima (contrato)" value={fmtPrice(t.premium ?? contract.premium)} />
             <DetailRow label="Bid / Ask" value={(contract.bid != null || contract.ask != null) ? `${fmtPrice(contract.bid)} / ${fmtPrice(contract.ask)}` : '—'} />
