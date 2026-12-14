@@ -116,6 +116,7 @@ export default function TradeJournalView() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [quotes, setQuotes] = useState<Record<string, ContractQuote>>({});
+  const [spots, setSpots] = useState<Record<string, number | null>>({});
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
@@ -135,30 +136,46 @@ export default function TradeJournalView() {
   };
 
   const fetchQuotes = async (all: Trade[]): Promise<Record<string, ContractQuote>> => {
-    const open = all.filter((t) => !isClosedTrade(t) && t.contractStrike != null && t.contractExpiry != null);
-    if (open.length === 0) { setQuotes({}); return {}; }
-    const contracts = open.map((t) => ({
-      symbol: t.symbol,
-      type: String(t.contractType || t.direction || 'CALL').toUpperCase(),
-      strike: Number(t.contractStrike),
-      expiry: t.contractExpiry,
-    }));
+    const open = all.filter((t) => !isClosedTrade(t));
+    const contracts = open
+      .filter((t) => t.contractStrike != null && t.contractExpiry != null)
+      .map((t) => ({
+        symbol: t.symbol,
+        type: String(t.contractType || t.direction || 'CALL').toUpperCase(),
+        strike: Number(t.contractStrike),
+        expiry: t.contractExpiry,
+      }));
+    const symbols = Array.from(new Set(open.map((t) => String(t.symbol || '').toUpperCase()).filter(Boolean)));
+    if (contracts.length === 0 && symbols.length === 0) { setQuotes({}); setSpots({}); return {}; }
     setQuotesLoading(true);
     let result: Record<string, ContractQuote> = {};
     try {
       const res = await fetch('/api/trade-journal/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contracts }),
+        body: JSON.stringify({ contracts, symbols }),
       });
       const json = await res.json();
       result = json?.quotes || {};
       setQuotes(result);
+      setSpots(json?.spots || {});
     } catch {
       setQuotes({});
     }
     setQuotesLoading(false);
     return result;
+  };
+
+  const spotOf = (t: any): number | null => {
+    const sym = String(t?.symbol || '').toUpperCase();
+    const fromSpots = spots[sym];
+    if (fromSpots != null && Number.isFinite(Number(fromSpots))) return Number(fromSpots);
+    const q = quotes[contractKey(t)];
+    if (q?.spot != null && Number.isFinite(Number(q.spot))) return Number(q.spot);
+    for (const v of Object.values(quotes)) {
+      if (String((v as any)?.symbol || '').toUpperCase() === sym && (v as any)?.spot != null) return Number((v as any).spot);
+    }
+    return null;
   };
 
   /**
@@ -496,6 +513,7 @@ export default function TradeJournalView() {
                 <tr style={{ background: C.bgElevated }}>
                   <th style={th}>Fecha</th>
                   <th style={th}>Símbolo</th>
+                  <th style={th}>Precio acción</th>
                   <th style={th}>Dirección</th>
                   <th style={th}>Qty</th>
                   <th style={th}>Entrada</th>
@@ -512,11 +530,20 @@ export default function TradeJournalView() {
                 {visibleTrades.map((t) => {
                   const { pnl, mark, source } = tradePnl(t);
                   const isOpen = !isClosedTrade(t);
+                  const spot = spotOf(t);
+                  const stopNum = t.stop != null ? Number(t.stop) : null;
+                  const dir = String(t.direction || t.contractType || 'CALL').toUpperCase();
+                  const nearStop = isOpen && spot != null && stopNum != null && Number.isFinite(stopNum)
+                    ? (dir === 'PUT' ? (stopNum - spot) / stopNum <= 0.01 : (spot - stopNum) / stopNum <= 0.01)
+                    : false;
                   return (
                     <tr key={t.id} onClick={() => setDetailTrade(t)} style={{ borderTop: `1px solid ${C.border}`, cursor: 'pointer' }}>
                       <td style={td}>{new Date(t.entryDate).toLocaleDateString('es-ES')}</td>
                       <td style={{ ...td, fontWeight: 700, color: C.textPrimary }}>
                         <button onClick={(e) => { e.stopPropagation(); setDetailTrade(t); }} style={{ background: 'none', border: 'none', padding: 0, margin: 0, color: C.accent, fontWeight: 800, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t.symbol}</button>
+                      </td>
+                      <td style={{ ...td, color: nearStop ? '#ef4444' : C.textSecondary, fontWeight: nearStop ? 700 : 400 }}>
+                        {spot != null ? `$${spot.toFixed(2)}` : quotesLoading ? <span style={{ color: C.textMuted }}>…</span> : '—'}
                       </td>
                       <td style={{ ...td, color: t.direction === 'CALL' ? '#22c55e' : '#ef4444', fontWeight: 700 }}>{t.direction}</td>
                       <td style={td}>{t.qty}</td>
@@ -705,6 +732,7 @@ function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: 
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: S.sm, marginBottom: S.md }}>
           <Card label="P&L" value={pnl == null ? '—' : fmtUsd(pnl)} color={pnl == null ? undefined : pnl >= 0 ? '#22c55e' : '#ef4444'} />
+          <Card label="Precio acción" value={quote?.spot != null ? fmtPrice(quote.spot) : '—'} />
           <Card label="Entrada" value={fmtPrice(entry)} />
           <Card label={isOpen ? 'Mark actual' : 'Salida'} value={fmtPrice(isOpen ? mark : exit)} />
           <Card label="R:R" value={t.riskReward != null ? String(t.riskReward) : '—'} />
@@ -717,6 +745,7 @@ function TradeDetailModal({ trade: t, quote, onClose, onCloseTrade, onDelete }: 
             <DetailRow label="Fecha entrada" value={fmtDate(t.entryDate)} />
             <DetailRow label="Fecha salida" value={fmtDate(t.exitDate)} />
             <DetailRow label="Cantidad" value={qty} />
+            <DetailRow label="Precio acción" value={quote?.spot != null ? fmtPrice(quote.spot) : '—'} />
             <DetailRow label="Precio entrada" value={fmtPrice(entry)} />
             <DetailRow label="Precio salida" value={fmtPrice(exit)} />
             <DetailRow label="Target" value={fmtPrice(t.target)} />

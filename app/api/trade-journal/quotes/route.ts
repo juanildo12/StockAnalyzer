@@ -127,11 +127,26 @@ async function quoteSymbol(sym: string, contracts: ContractReq[]): Promise<Recor
   return out;
 }
 
+async function quoteSpots(symbols: string[]): Promise<Record<string, number | null>> {
+  const out: Record<string, number | null> = {};
+  const batchSize = 8;
+  for (let i = 0; i < symbols.length; i += batchSize) {
+    const batch = symbols.slice(i, i + batchSize);
+    const rows = await Promise.all(batch.map(async (sym) => {
+      const q: any = await yf.quote(sym).catch(() => null);
+      const spot = num(q?.regularMarketPrice) ?? num(q?.postMarketPrice) ?? num(q?.preMarketPrice);
+      return [sym, spot] as const;
+    }));
+    for (const [sym, spot] of rows) out[sym] = spot;
+  }
+  return out;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
     const raw: any[] = Array.isArray(body?.contracts) ? body.contracts : [];
-    if (raw.length === 0) return NextResponse.json({ quotes: {} });
+    const rawSymbols: any[] = Array.isArray(body?.symbols) ? body.symbols : [];
 
     const contracts: ContractReq[] = raw
       .map((c: any) => ({
@@ -143,7 +158,12 @@ export async function POST(req: NextRequest) {
       .filter((c) => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(c.symbol) && Number.isFinite(c.strike) && c.strike > 0 && c.expiry)
       .slice(0, 100);
 
-    if (contracts.length === 0) return NextResponse.json({ quotes: {} });
+    const extraSymbols = rawSymbols
+      .map((s: any) => String(s || '').toUpperCase().trim())
+      .filter((s: string) => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(s))
+      .slice(0, 100);
+
+    if (contracts.length === 0 && extraSymbols.length === 0) return NextResponse.json({ quotes: {}, spots: {} });
 
     const bySymbol = new Map<string, ContractReq[]>();
     for (const c of contracts) {
@@ -163,7 +183,18 @@ export async function POST(req: NextRequest) {
       for (const r of results) Object.assign(quotes, r);
     }
 
-    return NextResponse.json({ quotes });
+    const missingSpotSymbols = extraSymbols.filter((s) => !symbols.includes(s));
+    const spots = missingSpotSymbols.length > 0 ? await quoteSpots(missingSpotSymbols) : {};
+    // include spots from contract quotes too
+    for (const q of Object.values(quotes)) {
+      if (q?.symbol && q.spot != null) spots[q.symbol] = q.spot;
+      else if (q?.symbol && !(q.symbol in spots)) spots[q.symbol] = q.spot ?? null;
+    }
+    for (const s of extraSymbols) {
+      if (!(s in spots)) spots[s] = null;
+    }
+
+    return NextResponse.json({ quotes, spots });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'server_error' }, { status: 500 });
   }
