@@ -384,8 +384,8 @@ function buildTradePickPost(input: {
     `Entry $${fmt(input.entryPremium)}${contractPart ? ` | ${contractPart}` : ''}`,
     ...(emaLine ? [emaLine] : []),
     '',
-    'stock-analyzer-new.vercel.app',
-    cashTags,
+    'More trade picks: stock-analyzer-new.vercel.app',
+    `Watchlist: ${cashTags}`,
     '#OptionsTrading #ProspectorPick',
   ];
   return lines.join('\n');
