@@ -335,11 +335,18 @@ function emaEntryIdea(pick: TradePick) {
   };
 }
 
+const PROFILE_LABEL_EN: Record<TraderProfile, string> = {
+  day: 'Day Trade',
+  swing: 'Swing',
+  position: 'Position',
+  longterm: 'Long Term',
+};
+
 function shortExpiration(value?: string | null) {
   if (!value) return null;
   const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return String(value);
-  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   return `${Number(match[3])} ${months[Number(match[2]) - 1] || ''}`.trim();
 }
 
@@ -358,20 +365,21 @@ function buildTradePickPost(input: {
   emaIdea?: { label: string; price: number; premium: number; rr: number } | null;
 }) {
   const contract = input.contract;
-  const contractLine = contract
-    ? `Strike $${fmt(contract.strike)}${input.direction === 'PUT' ? 'P' : 'C'} · Vence ${shortExpiration(contract.expiration) || 'N/A'} · Prima $${fmt(contract.premium)}`
+  const contractPart = contract
+    ? `${fmt(contract.strike)}${input.direction === 'PUT' ? 'P' : 'C'} · ${shortExpiration(contract.expiration) || 'N/A'}`
     : '';
   const emaLine = input.emaIdea
-    ? `Alternativa: orden en $${fmt(input.emaIdea.price)} (${input.emaIdea.label}) · prima estimada $${fmt(input.emaIdea.premium)} · R/R ${fmt(input.emaIdea.rr, 1)}`
+    ? `Limit $${fmt(input.emaIdea.price)} (${input.emaIdea.label}) → premium ~$${fmt(input.emaIdea.premium)} | R/R ${fmt(input.emaIdea.rr, 1)}`
     : '';
   const lines = [
-    `Trade pick: $${input.symbol}${input.profileLabel ? ` · ${input.profileLabel}` : ''}`,
+    `$${input.symbol} ${input.direction}${input.profileLabel ? ` | ${input.profileLabel}` : ''}`,
     '',
-    `Score ${fmt(input.score, 0)}/100 · ${input.direction}`,
-    `tp ${fmt(input.target)}(${input.targetPremium != null ? fmt(input.targetPremium) : '—'}) · sl ${fmt(input.stop)}(${input.stopPremium != null ? fmt(input.stopPremium) : '—'}) · R/R ${fmt(input.riskReward, 1)}`,
-    `Prima de entrada: $${fmt(input.entryPremium)}`,
-    ...(contractLine ? [contractLine] : []),
-    ...(emaLine ? [emaLine] : []),
+    `SCORE ${fmt(input.score, 0)}/100 | R/R ${fmt(input.riskReward, 1)}`,
+    `TP ${fmt(input.target)}(${input.targetPremium != null ? fmt(input.targetPremium) : '-'})`,
+    `SL ${fmt(input.stop)}(${input.stopPremium != null ? fmt(input.stopPremium) : '-'})`,
+    '',
+    `Entry premium $${fmt(input.entryPremium)}${contractPart ? ` | ${contractPart}` : ''}`,
+    ...(emaLine ? ['', emaLine] : []),
     '',
     '#OptionsTrading #ProspectorPick',
   ];
@@ -595,7 +603,7 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
         riskReward: currentPick.riskReward,
         entryPremium: currentPick.contract?.premium ?? 0,
         contract: currentPick.contract,
-        profileLabel: PROFILES[profile]?.label,
+        profileLabel: PROFILE_LABEL_EN[profile],
         emaIdea: entryIdea,
       }))}`
     : '';
@@ -737,7 +745,7 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
                 textDecoration: 'none',
               }}
             >
-              Compartir este pick en X
+              Share this pick on X
               <span style={{ fontSize: 9.5, fontWeight: 800, padding: '2px 6px', borderRadius: 999, border: '1px solid #1D9BF055', color: '#7DD3FC' }}>ADMIN</span>
             </a>
           )}
