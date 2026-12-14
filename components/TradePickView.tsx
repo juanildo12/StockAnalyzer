@@ -369,19 +369,23 @@ function buildTradePickPost(input: {
     ? `${fmt(contract.strike)}${input.direction === 'PUT' ? 'P' : 'C'} · ${shortExpiration(contract.expiration) || 'N/A'}`
     : '';
   const emaLine = input.emaIdea
-    ? `Limit $${fmt(input.emaIdea.price)} (${input.emaIdea.label}) → premium ~$${fmt(input.emaIdea.premium)} | R/R ${fmt(input.emaIdea.rr, 1)}`
+    ? `Limit $${fmt(input.emaIdea.price)} (${input.emaIdea.label}) → ~$${fmt(input.emaIdea.premium)} | R/R ${fmt(input.emaIdea.rr, 1)}`
     : '';
+  const rawSymbol = `$${input.symbol}`;
+  const cashTags = ['$SPY', '$QQQ', '$NVDA', '$SPCX', '$ANT', '$ONDS']
+    .filter((tag) => tag !== rawSymbol)
+    .join(' ');
   const lines = [
-    `$${input.symbol} ${input.direction}${input.profileLabel ? ` | ${input.profileLabel}` : ''}`,
+    `${rawSymbol} ${input.direction}${input.profileLabel ? ` | ${input.profileLabel}` : ''}`,
     '',
     `SCORE ${fmt(input.score, 0)}/100 | R/R ${fmt(input.riskReward, 1)}`,
-    `TP ${fmt(input.target)}(${input.targetPremium != null ? fmt(input.targetPremium) : '-'})`,
-    `SL ${fmt(input.stop)}(${input.stopPremium != null ? fmt(input.stopPremium) : '-'})`,
+    `TP ${fmt(input.target)}(${input.targetPremium != null ? fmt(input.targetPremium) : '-'}) · SL ${fmt(input.stop)}(${input.stopPremium != null ? fmt(input.stopPremium) : '-'})`,
     '',
-    `Entry premium $${fmt(input.entryPremium)}${contractPart ? ` | ${contractPart}` : ''}`,
-    ...(emaLine ? ['', emaLine] : []),
+    `Entry $${fmt(input.entryPremium)}${contractPart ? ` | ${contractPart}` : ''}`,
+    ...(emaLine ? [emaLine] : []),
     '',
-    'More picks: stock-analyzer-new.vercel.app',
+    'stock-analyzer-new.vercel.app',
+    cashTags,
     '#OptionsTrading #ProspectorPick',
   ];
   return lines.join('\n');
