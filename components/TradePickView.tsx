@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { colors as C, radius as R } from '@/src/utils/webTheme';
-import { computePremiumRiskBenefit, contractsForRisk } from '@/src/lib/options/tradeRisk';
+import { computePremiumRiskBenefit, contractsForRisk, priceOptionAt } from '@/src/lib/options/tradeRisk';
 import { PROFILES, type TraderProfile } from '@/src/lib/navigation/profiles';
 import { handleFreeQuotaResponse } from '@/src/lib/freeQuotaClient';
 import GammaLevelsPanel from './GammaLevelsPanel';
@@ -291,6 +291,48 @@ function levelText(kind: 'tp' | 'sl', price: number, premium?: number | null) {
   return `${kind} ${fmt(price)}${premium != null && Number.isFinite(premium) ? `(${fmt(premium)})` : ''}`;
 }
 
+function emaEntryIdea(pick: TradePick) {
+  if (!pick.contract) return null;
+  const strike = Number(pick.contract.strike);
+  const premium = Number(pick.contract.premium);
+  const entry = Number(pick.entry);
+  const stop = Number(pick.stop);
+  const target = Number(pick.target);
+  const iv = Number(pick.contract.impliedVolatility ?? 0);
+  const dte = Number(pick.contract.daysToExpiration ?? 0);
+  const delta = pick.contract.delta != null ? Number(pick.contract.delta) : null;
+  if (![strike, premium, entry, stop, target].every(Number.isFinite) || strike <= 0 || premium <= 0 || entry <= 0) return null;
+
+  const isCall = pick.direction === 'CALL';
+  const candidates = [
+    { label: 'EMA8', value: pick.trail8 },
+    { label: 'EMA21', value: pick.trail21 },
+    { label: 'EMA50', value: pick.trail50 },
+  ]
+    .map((e) => ({ label: e.label, value: Number(e.value) }))
+    .filter((e) => Number.isFinite(e.value) && e.value > 0)
+    .filter((e) => (isCall ? e.value < entry && e.value > stop : e.value > entry && e.value < stop))
+    .sort((a, b) => Math.abs(a.value - entry) - Math.abs(b.value - entry));
+  const chosen = candidates[0];
+  if (!chosen) return null;
+
+  const input = { entry, stop, target, strike, premium, iv, dte, isCall, delta };
+  const emaPremium = priceOptionAt(input, chosen.value, entry);
+  const stopPremium = priceOptionAt(input, stop, entry);
+  const targetPremium = priceOptionAt(input, target, entry);
+  const risk = emaPremium - stopPremium;
+  const reward = targetPremium - emaPremium;
+  if (![emaPremium, stopPremium, targetPremium].every(Number.isFinite) || emaPremium <= 0 || risk <= 0 || reward <= 0) return null;
+
+  return {
+    label: chosen.label,
+    price: chosen.value,
+    premium: emaPremium,
+    rr: reward / risk,
+    entryPremium: premium,
+  };
+}
+
 function LevelValue({ kind, price, premium, color }: { kind: 'tp' | 'sl'; price: number; premium?: number | null; color?: string }) {
   return (
     <span style={{ color }}>
@@ -493,6 +535,7 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
   const dirColor = isCall ? '#34D399' : '#FB7185';
 
   const rb = currentPick ? riskBenefitFor(currentPick) : null;
+  const entryIdea = currentPick ? emaEntryIdea(currentPick) : null;
   const qColor = rb ? (rb.quality.label === 'alta' ? C.positive : rb.quality.label === 'media' ? C.warning : C.negative) : C.textMuted;
   const contracts = rb ? contractsForRisk(Math.abs(rb.riskPerContract), RISK_PER_TRADE) : 0;
 
@@ -825,6 +868,28 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
 
               <div style={{ fontSize: 10, color: C.textMuted, marginTop: 8, lineHeight: 1.5 }}>
                 Escenarios de la opción con Black-Scholes (IV y DTE reales) escalados a la prima que pagaste, con suelo de valor intrínseco. El R/R ponderado aplica el factor de calidad (score/100) al beneficio: el score es una métrica de ranking, no una probabilidad calibrada — úsalo como el R/R que estás dispuesto a suscribir, no como un valor esperado estadístico.
+              </div>
+            </div>
+          )}
+
+          {entryIdea && currentPick.contract && (
+            <div style={{ marginBottom: 16, padding: 12, background: '#67E8F90D', border: '1px solid #67E8F955', borderRadius: R.md }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, fontWeight: 800, color: '#67E8F9' }}>
+                  Alternativa de entrada — no cambia el pick
+                </span>
+                <span style={{ fontSize: 9.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, color: C.textMuted, border: `1px solid ${C.border}` }}>
+                  SOLO SUGERENCIA
+                </span>
+              </div>
+              <div style={{ fontSize: 12, color: C.textPrimary, lineHeight: 1.7, marginTop: 6 }}>
+                Prima de referencia para entrar en el pick: <b style={{ color: C.accent }}>${fmt(entryIdea.entryPremium)}</b>.
+                {' '}Si quieres entrar más cerca de la EMA para mejorar el R/R, pon tu orden límite de la acción en{' '}
+                <b style={{ color: '#67E8F9' }}>${fmt(entryIdea.price)}</b> ({entryIdea.label}): prima estimada{' '}
+                <b style={{ color: C.positive }}>${fmt(entryIdea.premium)}</b>, R/R aprox. <b>{fmt(entryIdea.rr, 1)}</b>.
+              </div>
+              <div style={{ fontSize: 10, color: C.textMuted, marginTop: 6, lineHeight: 1.5 }}>
+                Es solo una alternativa de ejecución: no altera el pick, el score, el stop ni el target. La prima se estima con la IV/DTE reales del contrato y puede variar con la IV y el libro.
               </div>
             </div>
           )}
