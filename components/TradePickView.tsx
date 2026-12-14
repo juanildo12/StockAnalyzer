@@ -365,28 +365,25 @@ function buildTradePickPost(input: {
   emaIdea?: { label: string; price: number; premium: number; rr: number } | null;
 }) {
   const contract = input.contract;
-  const contractPart = contract
-    ? `${fmt(contract.strike)}${input.direction === 'PUT' ? 'P' : 'C'} · ${shortExpiration(contract.expiration) || 'N/A'}`
-    : '';
-  const emaLine = input.emaIdea
-    ? `Limit $${fmt(input.emaIdea.price)} (${input.emaIdea.label}) → ~$${fmt(input.emaIdea.premium)} | R/R ${fmt(input.emaIdea.rr, 1)}`
-    : '';
+  const optionName = contract
+    ? `$${fmt(contract.strike)} ${input.direction.toLowerCase()} (${shortExpiration(contract.expiration) || 'exp'})`
+    : 'option';
   const rawSymbol = `$${input.symbol}`;
   const cashTags = ['$SPY', '$QQQ', '$NVDA', '$SPCX', '$ANT', '$ONDS']
     .filter((tag) => tag !== rawSymbol)
     .join(' ');
+  const failVerb = input.direction === 'CALL' ? 'breaks' : 'rallies to';
+  const emaLabel = input.emaIdea ? `${input.emaIdea.label.replace('EMA', '')}-day average` : '';
   const lines = [
-    `${rawSymbol} ${input.direction}${input.profileLabel ? ` | ${input.profileLabel}` : ''}`,
+    `${rawSymbol} ${input.direction}${input.profileLabel ? ` - ${input.profileLabel}` : ''}`,
     '',
-    `SCORE ${fmt(input.score, 0)}/100 | R/R ${fmt(input.riskReward, 1)}`,
-    `TP ${fmt(input.target)}(${input.targetPremium != null ? fmt(input.targetPremium) : '-'}) · SL ${fmt(input.stop)}(${input.stopPremium != null ? fmt(input.stopPremium) : '-'})`,
+    `Score ${fmt(input.score, 0)}/100.`,
+    `Target $${fmt(input.target)}: ${optionName} ~${input.targetPremium != null ? `$${fmt(input.targetPremium)}` : 'n/a'} vs $${fmt(input.entryPremium)} now.`,
+    `If it ${failVerb} $${fmt(input.stop)}: option ~${input.stopPremium != null ? `$${fmt(input.stopPremium)}` : 'n/a'}. Upside ~${fmt(input.riskReward, 1)}x risk.`,
     '',
-    `Entry $${fmt(input.entryPremium)}${contractPart ? ` | ${contractPart}` : ''}`,
-    ...(emaLine ? [emaLine] : []),
-    '',
-    'More trade picks: stock-analyzer-new.vercel.app',
-    `Watchlist: ${cashTags}`,
-    '#OptionsTrading #ProspectorPick',
+    ...(input.emaIdea ? [`Better entry: $${fmt(input.emaIdea.price)}, near the ${emaLabel} (~$${fmt(input.emaIdea.premium)}).`, ''] : []),
+    'More picks: stock-analyzer-new.vercel.app',
+    `Watch: ${cashTags}`,
   ];
   return lines.join('\n');
 }
