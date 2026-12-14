@@ -287,6 +287,17 @@ function riskBenefitFor(pick: TradePick) {
   );
 }
 
+function LevelValue({ price, premium, color }: { price: number; premium?: number | null; color?: string }) {
+  return (
+    <span style={{ color }}>
+      ${fmt(price)}
+      {premium != null && Number.isFinite(premium) && (
+        <span style={{ marginLeft: 4, fontSize: '0.72em', color: C.textMuted, fontWeight: 600 }}>({fmt(premium)})</span>
+      )}
+    </span>
+  );
+}
+
 
 function DeltaExposureMini({ symbol, direction }: { symbol: string; direction: 'CALL' | 'PUT' }) {
   const [data, setData] = useState<any>(null);
@@ -717,11 +728,15 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
             </div>
             <div style={styles.tradeItem}>
               <div style={styles.tradeLabel}>Stop</div>
-              <div style={{ ...styles.tradeValue, color: C.negative }}>${fmt(currentPick.stop)}</div>
+              <div style={styles.tradeValue}>
+                <LevelValue price={currentPick.stop} premium={rb?.stopPremium} color={C.negative} />
+              </div>
             </div>
             <div style={styles.tradeItem}>
               <div style={styles.tradeLabel}>Target</div>
-              <div style={{ ...styles.tradeValue, color: C.positive }}>${fmt(currentPick.target)}</div>
+              <div style={styles.tradeValue}>
+                <LevelValue price={currentPick.target} premium={rb?.targetPremium} color={C.positive} />
+              </div>
             </div>
             <div style={styles.tradeItem}>
               <div style={styles.tradeLabel}>R/R</div>
@@ -746,7 +761,7 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
                 <div style={styles.tradeItem}>
-                  <div style={styles.tradeLabel}>Riesgo (stop ${fmt(currentPick.stop)})</div>
+                  <div style={styles.tradeLabel}>Riesgo (stop ${fmt(currentPick.stop)}{rb != null ? ` (${fmt(rb.stopPremium)})` : ''})</div>
                   <div style={{ ...styles.tradeValue, color: C.negative }}>
                     ${fmt(rb.stopPremium)}
                     <span style={{ fontSize: 11, color: C.textMuted }}> → −${fmt(Math.abs(rb.riskPerContract), 0)}</span>
@@ -754,7 +769,7 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
                   <div style={{ fontSize: 10, color: C.textMuted }}>{fmt(rb.riskPct, 0)}% de la prima</div>
                 </div>
                 <div style={styles.tradeItem}>
-                  <div style={styles.tradeLabel}>Beneficio (target ${fmt(currentPick.target)})</div>
+                  <div style={styles.tradeLabel}>Beneficio (target ${fmt(currentPick.target)}{rb != null ? ` (${fmt(rb.targetPremium)})` : ''})</div>
                   <div style={{ ...styles.tradeValue, color: C.positive }}>
                     ${fmt(rb.targetPremium)}
                     <span style={{ fontSize: 11, color: C.textMuted }}> → +${fmt(rb.rewardPerContract, 0)}</span>
@@ -1014,8 +1029,8 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
                         </div>
                         <div style={styles.historyLevels}>
                           <span style={styles.lvl}>Entry <b style={{ color: C.textPrimary }}>${fmt(pick.entry)}</b></span>
-                          <span style={styles.lvl}>Stop <b style={{ color: C.negative }}>${fmt(pick.stop)}</b></span>
-                          <span style={styles.lvl}>Target <b style={{ color: C.positive }}>${fmt(pick.target)}</b></span>
+                          <span style={styles.lvl}>Stop <b><LevelValue price={pick.stop} premium={hrb?.stopPremium} color={C.negative} /></b></span>
+                          <span style={styles.lvl}>Target <b><LevelValue price={pick.target} premium={hrb?.targetPremium} color={C.positive} /></b></span>
                           <span style={styles.lvl}>R/R <b style={{ color: g.color }}>{fmt(pick.riskReward, 1)}</b></span>
                           {status && prices[pick.symbol] != null && (
                             <span style={styles.lvl}>Ahora <b style={{ color: status === 'win' ? '#34D399' : status === 'loss' ? '#FB7185' : C.textPrimary }}>${fmt(prices[pick.symbol]!)}</b></span>
@@ -1046,14 +1061,14 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
                               <div style={{ ...styles.progressFill, width: `${prog.pct}%`, background: prog.unreal >= 0 ? '#2DD4BF' : '#FB7185' }} />
                             </div>
                             <div style={styles.progressLabels}>
-                              <span style={{ color: C.negative, fontSize: 10 }}>Stop ${fmt(pick.stop)}</span>
+                              <span style={{ color: C.negative, fontSize: 10 }}>Stop <LevelValue price={pick.stop} premium={hrb?.stopPremium} color={C.negative} /></span>
                               <span style={{ color: prog.unreal >= 0 ? '#2DD4BF' : '#FB923C', fontSize: 11, fontWeight: 700 }}>
                                 Cómo va {prog.unreal >= 0 ? '+' : '-'}${Math.abs(prog.unreal).toFixed(0)}
                                 {prices[pick.symbol] != null && (
                                   <span> · a ${fmt(Math.abs(pick.target - prices[pick.symbol]!))} del target</span>
                                 )}
                               </span>
-                              <span style={{ color: C.positive, fontSize: 10 }}>Target ${fmt(pick.target)}</span>
+                              <span style={{ color: C.positive, fontSize: 10 }}>Target <LevelValue price={pick.target} premium={hrb?.targetPremium} color={C.positive} /></span>
                             </div>
                           </div>
                         )}
@@ -1084,11 +1099,15 @@ export default function TradePickView({ profile = 'swing' }: { profile?: TraderP
                           </div>
                           <div style={styles.hxItem}>
                             <div style={styles.hxLabel}>Stop</div>
-                            <div style={{ ...styles.hxValue, color: C.negative }}>${fmt(pick.stop)}</div>
+                            <div style={styles.hxValue}>
+                              <LevelValue price={pick.stop} premium={hrb?.stopPremium} color={C.negative} />
+                            </div>
                           </div>
                           <div style={styles.hxItem}>
                             <div style={styles.hxLabel}>Target</div>
-                            <div style={{ ...styles.hxValue, color: C.positive }}>${fmt(pick.target)}</div>
+                            <div style={styles.hxValue}>
+                              <LevelValue price={pick.target} premium={hrb?.targetPremium} color={C.positive} />
+                            </div>
                           </div>
                           <div style={styles.hxItem}>
                             <div style={styles.hxLabel}>R/R</div>
