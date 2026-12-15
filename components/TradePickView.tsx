@@ -382,6 +382,7 @@ function buildTradePickPost(input: {
     '',
     'More picks: stock-analyzer-new.vercel.app',
     `Watching: ${cashTags}`,
+    '#OptionsTrading #Stocks #Trading',
   ];
   return lines.join('\n');
 }
