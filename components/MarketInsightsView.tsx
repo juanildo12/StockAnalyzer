@@ -500,6 +500,15 @@ export default function MarketInsightsView() {
                   );
                 })}
               </div>
+
+              {selected && selected.limitations.length > 0 && (
+                <div style={{ marginTop: S.md }}>
+                  <SectionTitle title="Limitaciones de esta lectura" />
+                  <ul style={{ margin: 0, paddingLeft: 18, color: C.textSecondary, fontSize: F.sizeXs, lineHeight: 1.7 }}>
+                    {selected.limitations.map((l, idx) => <li key={idx}>{l}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <div>
@@ -521,15 +530,6 @@ export default function MarketInsightsView() {
               </div>
             </div>
           </div>
-
-          {selected && selected.limitations.length > 0 && (
-            <div style={{ marginBottom: S.lg }}>
-              <SectionTitle title="Limitaciones de esta lectura" />
-              <ul style={{ margin: 0, paddingLeft: 18, color: C.textSecondary, fontSize: F.sizeXs, lineHeight: 1.7 }}>
-                {selected.limitations.map((l, idx) => <li key={idx}>{l}</li>)}
-              </ul>
-            </div>
-          )}
 
           {data.notes.length > 0 && (
             <div style={{ marginBottom: S.lg }}>
