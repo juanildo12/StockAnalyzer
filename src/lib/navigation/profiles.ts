@@ -68,7 +68,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
         { view: 'market-pulse', label: 'Market Pulse' },
         { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'screener', label: 'Screener' },
-        { view: 'catalysts', label: 'Catalizadores' },
+        { view: 'catalysts', label: 'Catalysts' },
       ],
     },
     {
@@ -117,11 +117,11 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
         { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
+        { view: 'near-emas', label: 'Near EMAs', minPlan: 'pro' },
         { view: 'spy-timing', label: 'SPY 0/3 Timing', minPlan: 'pro' },
         { view: 'gamma-screener', label: 'Gamma Screener' },
-        { view: 'options', label: 'Opciones' },
-        { view: 'options-sim', label: 'Sim. Opciones' },
+        { view: 'options', label: 'Options' },
+        { view: 'options-sim', label: 'Options Sim' },
         { view: 'backtest', label: 'Backtest' },
       ],
     },
@@ -129,14 +129,14 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
-        { view: 'eps-valuation', label: 'Precio vs EPS' },
+        { view: 'eps-valuation', label: 'Price vs EPS' },
       ],
     },
     {
       section: 'tools',
       items: [
         { view: 'watchlist', label: 'Watchlist' },
-        { view: 'portfolio', label: 'Portafolio' },
+        { view: 'portfolio', label: 'Portfolio' },
       ],
     },
   ],
@@ -150,16 +150,16 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
         { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'dashboard', label: 'Dashboard' },
         { view: 'screener', label: 'Screener' },
-        { view: 'catalysts', label: 'Catalizadores' },
+        { view: 'catalysts', label: 'Catalysts' },
       ],
     },
     {
       section: 'trading',
       items: [
-        { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
+        { view: 'trade-journal', label: 'Trade Journal' },
+        { view: 'near-emas', label: 'Near EMAs', minPlan: 'pro' },
         { view: 'gamma-screener', label: 'Gamma Screener' },
-        { view: 'options', label: 'Opciones' },
+        { view: 'options', label: 'Options' },
         { view: 'backtest', label: 'Backtest' },
       ],
     },
@@ -167,16 +167,16 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
-        { view: 'eps-valuation', label: 'Precio vs EPS' },
+        { view: 'eps-valuation', label: 'Price vs EPS' },
         { view: 'inversor-inteligente', label: 'Value Investing' },
-        { view: 'classification', label: 'Clasificación' },
+        { view: 'classification', label: 'Classification' },
       ],
     },
     {
       section: 'tools',
       items: [
         { view: 'watchlist', label: 'Watchlist' },
-        { view: 'portfolio', label: 'Portafolio' },
+        { view: 'portfolio', label: 'Portfolio' },
       ],
     },
   ],
@@ -188,15 +188,15 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
         { view: 'market-pulse', label: 'Market Pulse' },
         { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'dashboard', label: 'Dashboard' },
-        { view: 'catalysts', label: 'Catalizadores' },
+        { view: 'catalysts', label: 'Catalysts' },
       ],
     },
     {
       section: 'trading',
       items: [
-        { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
-        { view: 'options', label: 'Opciones' },
+        { view: 'trade-journal', label: 'Trade Journal' },
+        { view: 'near-emas', label: 'Near EMAs', minPlan: 'pro' },
+        { view: 'options', label: 'Options' },
         { view: 'backtest', label: 'Backtest' },
       ],
     },
@@ -204,16 +204,16 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
-        { view: 'eps-valuation', label: 'Precio vs EPS' },
+        { view: 'eps-valuation', label: 'Price vs EPS' },
         { view: 'inversor-inteligente', label: 'Value Investing' },
-        { view: 'classification', label: 'Clasificación' },
+        { view: 'classification', label: 'Classification' },
       ],
     },
     {
       section: 'tools',
       items: [
         { view: 'watchlist', label: 'Watchlist' },
-        { view: 'portfolio', label: 'Portafolio' },
+        { view: 'portfolio', label: 'Portfolio' },
       ],
     },
   ],
@@ -226,13 +226,13 @@ export const PROFILES: Record<TraderProfile, TraderProfileDef> = {
     label: 'Day Trader',
     shortLabel: 'Day',
     icon: '🕐',
-    tagline: 'Intradía: decisiones rápidas, mecanismos finos',
+    tagline: 'Intraday: fast decisions, sharp setups',
     description:
-      'Señales de la sesión, alertas en vivo y estructuras de opciones de vida corta. Todo lo que necesitas para operar dentro del día.',
+      'Session signals, live alerts, and short-dated option structures. Everything you need to trade within the day.',
     bullets: [
-      'Expiraciones de 0 a 7 días',
-      'Alertas y catalizadores de la sesión',
-      'Simulador para montar la operación antes de entrar',
+      'Expirations from 0 to 7 days',
+      'Session alerts and catalysts',
+      'Simulator to plan the trade before entry',
     ],
     defaults: {
       dteMin: 0,
@@ -249,13 +249,13 @@ export const PROFILES: Record<TraderProfile, TraderProfileDef> = {
     label: 'Swing Trader',
     shortLabel: 'Swing',
     icon: '📈',
-    tagline: 'Días a semanas: setups, gamma y gestión',
+    tagline: 'Days to weeks: setups, gamma, and risk',
     description:
-      'Setups de momentum con días de antelación, mapa de gamma para colocar objetivos y un pick diario con contrato líquido.',
+      'Momentum setups with days of advance notice, gamma maps for targets, and a daily pick with a liquid contract.',
     bullets: [
-      'Expiraciones de 14 a 45 días',
-      'Gamma Screener: el mapa de niveles que sí funciona a días vista',
-      'Trade Picks con stop y target en prima',
+      'Expirations from 14 to 45 days',
+      'Gamma Screener: a levels map that works over days',
+      'Trade Picks with stop and target in premium',
     ],
     defaults: {
       dteMin: 14,
@@ -269,16 +269,16 @@ export const PROFILES: Record<TraderProfile, TraderProfileDef> = {
   },
   position: {
     id: 'position',
-    label: 'Posición',
-    shortLabel: 'Posición',
+    label: 'Position',
+    shortLabel: 'Position',
     icon: '📊',
-    tagline: 'Semanas a meses: convicción con estructura',
+    tagline: 'Weeks to months: conviction with a plan',
     description:
-      'Análisis fundamental y técnico para tomar posición con un plan: valuation, catalizadores de largo plazo y backtests.',
+      'Fundamental and technical analysis to build positions: valuation, long-term catalysts, and backtests.',
     bullets: [
-      'Expiraciones de 45 a 120 días',
-      'Value Investing y Clasificación como base de la decisión',
-      'CatMacro y dividendos como catalizadores',
+      'Expirations from 45 to 120 days',
+      'Value Investing and Classification as decision base',
+      'Macro catalysts and dividends as drivers',
     ],
     defaults: {
       dteMin: 45,
@@ -292,16 +292,16 @@ export const PROFILES: Record<TraderProfile, TraderProfileDef> = {
   },
   longterm: {
     id: 'longterm',
-    label: 'Largo plazo',
-    shortLabel: 'Largo plazo',
+    label: 'Long Term',
+    shortLabel: 'Long Term',
     icon: '🏦',
-    tagline: 'Meses a años: el negocio, no el gráfico',
+    tagline: 'Months to years: the business, not the chart',
     description:
-      'Inversión de largo plazo: fundamental, dividendos, catalizadores macro y seguimiento de la cartera.',
+      'Long-term investing: fundamentals, dividends, macro catalysts, and portfolio tracking.',
     bullets: [
-      'Expiraciones de 60 a 180 días',
-      'Foco en fundamental y distribución de dividendos',
-      'Seguimiento de cartera y rentabilidad',
+      'Expirations from 60 to 180 days',
+      'Focus on fundamentals and dividends',
+      'Portfolio and performance tracking',
     ],
     defaults: {
       dteMin: 60,
@@ -324,8 +324,8 @@ export const PLAN_RANK: Record<string, number> = { free: 0, pro: 1, elite: 2, en
 export const SECTION_LABELS: Record<NavSection, string> = {
   core: '',
   trading: 'Trading',
-  analysis: 'Análisis',
-  tools: 'Más',
+  analysis: 'Analysis',
+  tools: 'More',
 };
 
 export const SECTION_ORDER: NavSection[] = ['core', 'trading', 'analysis', 'tools'];
@@ -376,6 +376,6 @@ export function horizonLabel(horizon: ProfileDefaults['horizon']): string {
     case 'swing':
       return 'Swing';
     case 'position':
-      return 'Posición';
+      return 'Position';
   }
 }

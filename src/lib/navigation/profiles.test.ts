@@ -154,9 +154,9 @@ describe('helpers', () => {
     expect(defaultViewForProfile('longterm', 'elite')).toBe('inversor-inteligente');
   });
 
-  it('horizonLabel devuelve la etiqueta legible', () => {
+  it('horizonLabel returns readable labels', () => {
     expect(horizonLabel('day')).toBe('Day Trade');
     expect(horizonLabel('swing')).toBe('Swing');
-    expect(horizonLabel('position')).toBe('Posición');
+    expect(horizonLabel('position')).toBe('Position');
   });
 });

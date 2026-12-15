@@ -94,7 +94,7 @@ function navGroupsForProfile(profile: TraderProfile): NavGroup[] {
   groups.push({
     id: 'home',
     label: '',
-    items: [{ view: 'analyzer', label: 'Inicio', icon: VIEW_ICONS.analyzer }],
+        items: [{ view: 'analyzer', label: 'Home', icon: VIEW_ICONS.analyzer }],
   });
   for (const section of SECTION_ORDER) {
     const sec = PROFILE_NAV[profile].find((s) => s.section === section);
@@ -321,7 +321,7 @@ export default function Sidebar({
           <div style={{
             fontSize: F.sizeSm, fontWeight: 700, color: C.accentLight,
             marginBottom: 3, letterSpacing: '-0.01em',
-          }}>Desbloquear Pro — $49/mo</div>
+          }}>Unlock Pro — $49/mo</div>
           <div style={{
             fontSize: F.sizeXs, color: C.textMuted, lineHeight: 1.4,
           }}>AI Analysis + Backtest</div>
@@ -332,7 +332,7 @@ export default function Sidebar({
       <div style={{ padding: `${S.sm} ${S.sm}`, margin: `0 ${S.sm}` }}>
         <button
           onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           style={{
             display: 'flex', alignItems: 'center', gap: S.sm, width: '100%',
             padding: `${S.sm} ${S.md}`, borderRadius: R.md,
@@ -344,7 +344,7 @@ export default function Sidebar({
           onMouseLeave={e => { e.currentTarget.style.background = C.bgCard; e.currentTarget.style.borderColor = C.border; }}
         >
           {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-          <span>{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
+          <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
         </button>
       </div>
 
