@@ -145,7 +145,7 @@ export default function TradeJournalView() {
   const [spots, setSpots] = useState<Record<string, number | null>>({});
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('OPEN');
   const [modal, setModal] = useState(false);
   const [closeModal, setCloseModal] = useState<Trade | null>(null);
   const [detailTrade, setDetailTrade] = useState<Trade | null>(null);
@@ -530,8 +530,8 @@ export default function TradeJournalView() {
       {tab === 'trades' && (
         <>
           <div style={{ display: 'flex', gap: 6, marginBottom: S.sm }}>
-            {(['ALL', 'OPEN', 'CLOSED'] as const).map((f) => (
-              <button key={f} onClick={() => setFilter(f)} style={{ padding: '4px 10px', borderRadius: R.full, border: `1px solid ${filter === f ? C.accent : C.border}`, background: filter === f ? C.accent + '18' : 'transparent', color: filter === f ? C.accent : C.textSecondary, fontSize: F.sizeXs, cursor: 'pointer' }}>{f === 'ALL' ? 'Todos' : f === 'OPEN' ? 'Abiertos' : 'Cerrados'}</button>
+            {(['OPEN', 'CLOSED', 'ALL'] as const).map((f) => (
+              <button key={f} onClick={() => setFilter(f)} style={{ padding: '4px 10px', borderRadius: R.full, border: `1px solid ${filter === f ? C.accent : C.border}`, background: filter === f ? C.accent + '18' : 'transparent', color: filter === f ? C.accent : C.textSecondary, fontSize: F.sizeXs, cursor: 'pointer' }}>{f === 'OPEN' ? 'Abiertos' : f === 'CLOSED' ? 'Cerrados' : 'Todos'}</button>
             ))}
           </div>
           <div style={{ overflowX: 'auto', border: `1px solid ${C.border}`, borderRadius: R.lg }}>
