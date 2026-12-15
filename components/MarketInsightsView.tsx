@@ -469,7 +469,7 @@ export default function MarketInsightsView() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1.35fr) minmax(300px, 1fr)', gap: S.md, marginBottom: S.lg }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1.35fr) minmax(300px, 1fr)', gap: S.md, marginBottom: S.lg, alignItems: 'start' }}>
             <div>
               <SectionTitle title="Señales detectadas" hint="ordenadas por significancia" />
               <div style={{ display: 'flex', flexDirection: 'column', gap: S.sm }}>
@@ -504,17 +504,17 @@ export default function MarketInsightsView() {
 
             <div>
               <SectionTitle title="Observaciones" hint={`${data.observations.length} métricas`} />
-              <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${C.border}`, borderRadius: R.md, background: C.bgCard, overflow: 'hidden' }}>
-                {data.observations.map((o, idx) => {
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', paddingRight: 2 }}>
+                {data.observations.map((o) => {
                   const color = o.quality === 'unavailable' ? C.textMuted : o.quality === 'partial' ? C.warning : C.textPrimary;
                   return (
-                    <div key={o.id} style={{ padding: '9px 12px', borderTop: idx === 0 ? 'none' : `1px solid ${C.border}` }}>
+                    <div key={o.id} style={{ padding: '8px 10px', border: `1px solid ${C.border}`, borderRadius: R.md, background: C.bgCard }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: S.sm, alignItems: 'baseline' }}>
-                        <span style={{ fontSize: F.sizeXs, fontWeight: 700, color: C.textSecondary }}>{o.label}</span>
-                        <span style={{ fontSize: F.sizeBase, fontWeight: 800, color, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{o.value}</span>
+                        <span style={{ fontSize: F.sizeXs, fontWeight: 700, color: C.textSecondary, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.label}</span>
+                        <span style={{ fontSize: F.sizeSm, fontWeight: 800, color, fontVariantNumeric: 'tabular-nums', textAlign: 'right', flexShrink: 0 }}>{o.value}</span>
                       </div>
-                      {o.detail && <div style={{ fontSize: 10, color: C.textMuted, marginTop: 2 }}>{o.detail}</div>}
-                      <div style={{ fontSize: 10, color: C.textMuted, marginTop: 2 }}>{o.source}{o.asOf ? ` · ${o.asOf}` : ''}</div>
+                      {o.detail && <div style={{ fontSize: 10, color: C.textMuted, marginTop: 2, lineHeight: 1.35 }}>{o.detail}</div>}
+                      <div style={{ fontSize: 10, color: C.textMuted, marginTop: 2, opacity: 0.85 }}>{o.source}{o.asOf ? ` · ${o.asOf}` : ''}</div>
                     </div>
                   );
                 })}
