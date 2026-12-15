@@ -53,7 +53,7 @@ export function ProfileSwitcher({
     <div style={{ position: 'relative', marginBottom: 12 }}>
       <button
         onClick={() => setOpen((o) => !o)}
-        title="Cambiar perfil de trading"
+        title="Change trading profile"
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 8,
           padding: '8px 10px', borderRadius: R.md,
@@ -117,22 +117,22 @@ export function ProfileWelcome({
   const [hover, setHover] = useState<TraderProfile | null>(null);
 
   useEffect(() => {
-    document.title = 'Elige tu perfil de trading · StockAnalyzer';
+    document.title = 'Choose your trading profile · StockAnalyzer';
   }, []);
 
   return (
     <div style={{ maxWidth: 980, margin: '0 auto', padding: '32px 16px 64px' }}>
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <div style={{ fontSize: 13, color: C.accent, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
-          Configura tu plataforma
+          Set up your platform
         </div>
         <h1 style={{ fontSize: 30, fontWeight: 800, color: C.textPrimary, margin: 0, letterSpacing: '-0.5px' }}>
-          ¿Cómo operas?
+          How do you trade?
         </h1>
         <p style={{ fontSize: 14, color: C.textSecondary, margin: '10px auto 0', maxWidth: 560, lineHeight: 1.6 }}>
-          Organizamos las herramientas alrededor de tu horizonte: cada perfil muestra las páginas que
-          necesitas y abre cada una con los parámetros que corresponden a tu estilo.
-          Puedes cambiarlo cuando quieras.
+          We organize the tools around your horizon: each profile shows the pages you
+          need and opens each one with parameters that match your style.
+          You can change it any time.
         </p>
       </div>
 
@@ -178,7 +178,7 @@ export function ProfileWelcome({
                 marginTop: 'auto', paddingTop: 14, fontSize: 12, fontWeight: 800,
                 color: active ? C.accentLight : C.textMuted,
               }}>
-                Elegir {p.shortLabel} →
+                Choose {p.shortLabel} →
               </div>
             </button>
           );
@@ -186,7 +186,7 @@ export function ProfileWelcome({
       </div>
 
       <div style={{ textAlign: 'center', marginTop: 28, fontSize: 11, color: C.textMuted, lineHeight: 1.6 }}>
-        Tu perfil se guarda en este dispositivo. Puedes cambiarlo desde el switcher del menú lateral.
+        Your profile is saved on this device. You can change it from the sidebar switcher.
       </div>
     </div>
   );

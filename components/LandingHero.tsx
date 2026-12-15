@@ -30,19 +30,19 @@ export interface LandingHeroProps {
 const QUICK_TICKERS = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA'];
 
 const FEATURES = [
-  { icon: '\u{1F4CB}', title: 'Briefing Matutino', desc: 'Picks automatizados con scoring de breakout cada manana' },
-  { icon: '\u{1F4CA}', title: 'Analisis Fundamental', desc: 'PE, cash, deuda, crecimiento, profit margin y mas' },
-  { icon: '\u{1F3AF}', title: 'Valoracion Graham', desc: 'Fair value, NNWC, FCF yield y gauge de valoracion' },
-  { icon: '\u{1F4C8}', title: 'Setup de Trading', desc: 'Entry, targets, stop loss y risk/reward automatico' },
-  { icon: '\u{1F50D}', title: 'Screener Inteligente', desc: '7 screeners: momentum, breakout, dark pool, gamma squeeze' },
-  { icon: '\u{1F9E0}', title: 'AI Coach', desc: 'Preguntas en tiempo real sobre cualquier accion' },
+  { icon: '\u{1F4CB}', title: 'Morning Briefing', desc: 'Automated picks with breakout scoring every morning' },
+  { icon: '\u{1F4CA}', title: 'Fundamental Analysis', desc: 'PE, cash, debt, growth, profit margin, and more' },
+  { icon: '\u{1F3AF}', title: 'Graham Valuation', desc: 'Fair value, NNWC, FCF yield, and valuation gauge' },
+  { icon: '\u{1F4C8}', title: 'Trading Setup', desc: 'Entry, targets, stop loss, and automated risk/reward' },
+  { icon: '\u{1F50D}', title: 'Smart Screener', desc: '7 screeners: momentum, breakout, dark pool, gamma squeeze' },
+  { icon: '\u{1F9E0}', title: 'AI Coach', desc: 'Real-time questions about any stock' },
 ];
 
 const STATS = [
-  { value: '500+', label: 'Acciones cubiertas' },
-  { value: '12', label: 'Metricas de scoring' },
-  { value: '7', label: 'Screeners activos' },
-  { value: '< 5s', label: 'Tiempo de analisis' },
+  { value: '500+', label: 'Stocks covered' },
+  { value: '12', label: 'Scoring metrics' },
+  { value: '7', label: 'Active screeners' },
+  { value: '< 5s', label: 'Analysis time' },
 ];
 
 const KEYFRAMES_CSS = `
@@ -172,12 +172,12 @@ export default function LandingHero(props: LandingHeroProps) {
             fontFamily: F.family,
             animation: 'fadeInUp 0.3s ease 0.1s both',
           }}>
-            Analiza cualquier accion<br />
+            Analyze any stock<br />
             <span style={{
               background: C.gradientPrimary,
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-            }}>con datos y contexto</span>
+            }}>with data and context</span>
           </h1>
 
           {/* Subheadline */}
@@ -187,7 +187,7 @@ export default function LandingHero(props: LandingHeroProps) {
             lineHeight: 1.7, letterSpacing: '-0.01em',
             animation: 'fadeInUp 0.3s ease 0.15s both',
           }}>
-            Fundamentales, tecnicos, valoracion y IA — todo en un solo dashboard.
+            Fundamentals, technicals, valuation, and AI — all in one dashboard.
           </p>
 
           <p style={{
@@ -195,8 +195,8 @@ export default function LandingHero(props: LandingHeroProps) {
             margin: '-20px auto 24px', lineHeight: 1.6,
             animation: 'fadeInUp 0.3s ease 0.13s both',
           }}>
-            Herramienta educativa: no ofrece consejos de inversión ni garantiza resultados.{" "}
-            <a href="/terms" style={{ color: C.accent, textDecoration: 'none' }}>Términos</a>
+            Educational tool: it does not provide investment advice or guarantee results.{" "}
+            <a href="/terms" style={{ color: C.accent, textDecoration: 'none' }}>Terms</a>
           </p>
 
           {/* Search bar */}
@@ -217,7 +217,7 @@ export default function LandingHero(props: LandingHeroProps) {
                 type="text"
                 value={symbol}
                 placeholder="AAPL, MSFT, GOOGL, NVDA..."
-                aria-label="Buscar accion por ticker"
+                aria-label="Search stock by ticker"
                 onKeyDown={handleKeyDown}
                 onChange={handleChange}
                 onFocus={handleInputFocus}
@@ -249,7 +249,7 @@ export default function LandingHero(props: LandingHeroProps) {
                   {suggestionsLoading && suggestions.length === 0 && (
                     <div style={{ padding: '14px', textAlign: 'center', color: C.textMuted, fontSize: F.sizeSm, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                       <span style={{ display: 'inline-block', animation: 'spin 0.8s linear infinite', fontSize: '14px' }}>&#8635;</span>
-                      Buscando...
+                      Searching...
                     </div>
                   )}
                   {suggestions.map(s => (
@@ -277,7 +277,7 @@ export default function LandingHero(props: LandingHeroProps) {
               type="button"
               onClick={handleSearch}
               disabled={loading || limitReached}
-              aria-label="Analizar accion"
+              aria-label="Analyze stock"
               style={{
                 padding: '18px 36px', borderRadius: R.xl,
                 border: 'none',
@@ -305,10 +305,10 @@ export default function LandingHero(props: LandingHeroProps) {
               }}
             >
               {loading
-                ? 'Analizando...'
+                ? 'Analyzing...'
                 : limitReached
-                  ? 'Limite diario alcanzado — Actualiza a Pro'
-                  : 'Analizar'}
+                  ? 'Daily limit reached — Upgrade to Pro'
+                  : 'Analyze'}
             </button>
           </div>
 
@@ -319,7 +319,7 @@ export default function LandingHero(props: LandingHeroProps) {
               marginTop: '8px', textAlign: 'center',
               animation: 'fadeInUp 0.3s ease 0.25s both',
             }}>
-              {dailyAnalysisCount} de 5 análisis completos gratis hoy
+              {dailyAnalysisCount} of 5 full analyses free today
             </p>
           )}
 
@@ -329,7 +329,7 @@ export default function LandingHero(props: LandingHeroProps) {
               marginTop: '12px', textAlign: 'center',
               animation: 'fadeInUp 0.3s ease 0.28s both',
             }}>
-              Sin cuenta: busca una acción y verás un análisis real antes de registrarte.{' '}
+              No account needed: search a stock to see a real analysis before signing up.{' '}
               <button
                 type="button"
                 onClick={() => selectTicker('AAPL')}
@@ -342,7 +342,7 @@ export default function LandingHero(props: LandingHeroProps) {
                   textDecoration: 'underline', textUnderlineOffset: '3px',
                 }}
               >
-                Probar con AAPL
+                Try with AAPL
               </button>
             </p>
           )}
@@ -476,10 +476,10 @@ export default function LandingHero(props: LandingHeroProps) {
                 Free
               </div>
               <div style={{ fontSize: F.sizeSm, color: C.textMuted, lineHeight: 1.8 }}>
-                5 análisis completos/día<br />
-                Briefing completo<br />
-                Screener completo<br />
-                3 consultas avanzadas/día
+                5 full analyses/day<br />
+                Full briefing<br />
+                Full screener<br />
+                3 advanced queries/day
               </div>
             </div>
 
@@ -503,10 +503,10 @@ export default function LandingHero(props: LandingHeroProps) {
                 Pro — $49/mo
               </div>
               <div style={{ fontSize: F.sizeSm, color: C.textSecondary, lineHeight: 1.8, position: 'relative' }}>
-                Ilimitado<br />
+                Unlimited<br />
                 AI Coach<br />
                 Backtest<br />
-                Opciones
+                Options
               </div>
               {isAuthenticated ? (
                 <a
@@ -526,7 +526,7 @@ export default function LandingHero(props: LandingHeroProps) {
                     position: 'relative',
                   }}
                 >
-                  Ver planes
+                  View plans
                 </a>
               ) : (
                 <button
@@ -548,7 +548,7 @@ export default function LandingHero(props: LandingHeroProps) {
                     position: 'relative',
                   }}
                 >
-                  Crear cuenta gratis
+                  Create free account
                 </button>
               )}
             </div>

@@ -22,13 +22,13 @@ interface ValuationGaugeProps {
 }
 
 function getValuationLabel(diffPct: number): { text: string; color: string; bg: string; border: string } {
-  if (diffPct <= -20) return { text: 'MUY BARATA', color: C.positive, bg: C.positiveBg, border: C.positiveBorder };
-  if (diffPct <= -10) return { text: 'BARATA', color: C.positive, bg: C.positiveBg, border: C.positiveBorder };
-  if (diffPct <= -3) return { text: 'BAJO LA EMA200', color: '#34D399', bg: C.positiveBg, border: C.positiveBorder };
-  if (diffPct <= 3) return { text: 'EN LA MEDIA', color: C.warning, bg: C.warningBg, border: C.warningBorder };
-  if (diffPct <= 10) return { text: 'SOBRE LA EMA200', color: C.warning, bg: C.warningBg, border: C.warningBorder };
-  if (diffPct <= 20) return { text: 'CARA', color: C.negative, bg: C.negativeBg, border: C.negativeBorder };
-  return { text: 'MUY CARA', color: C.negative, bg: C.negativeBg, border: C.negativeBorder };
+  if (diffPct <= -20) return { text: 'VERY CHEAP', color: C.positive, bg: C.positiveBg, border: C.positiveBorder };
+  if (diffPct <= -10) return { text: 'CHEAP', color: C.positive, bg: C.positiveBg, border: C.positiveBorder };
+  if (diffPct <= -3) return { text: 'BELOW EMA200', color: '#34D399', bg: C.positiveBg, border: C.positiveBorder };
+  if (diffPct <= 3) return { text: 'AT FAIR VALUE', color: C.warning, bg: C.warningBg, border: C.warningBorder };
+  if (diffPct <= 10) return { text: 'ABOVE EMA200', color: C.warning, bg: C.warningBg, border: C.warningBorder };
+  if (diffPct <= 20) return { text: 'EXPENSIVE', color: C.negative, bg: C.negativeBg, border: C.negativeBorder };
+  return { text: 'VERY EXPENSIVE', color: C.negative, bg: C.negativeBg, border: C.negativeBorder };
 }
 
 export default function ValuationGauge({ symbol }: ValuationGaugeProps) {
@@ -133,7 +133,7 @@ export default function ValuationGauge({ symbol }: ValuationGaugeProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: S.sm }}>
           <span style={{ fontSize: F.sizeLg }}>&#128200;</span>
           <span style={{ fontSize: F.sizeBase, fontWeight: 600, color: C.textPrimary, fontFamily: F.family }}>
-            Precio vs EMA 200
+            Price vs EMA 200
           </span>
         </div>
         <div style={{
@@ -271,7 +271,7 @@ export default function ValuationGauge({ symbol }: ValuationGaugeProps) {
         <MetricItem
           label="P/E"
           value={data.peRatio ? `${data.peRatio.toFixed(1)}` : '—'}
-          sub={data.avgPe ? `Prom: ${data.avgPe.toFixed(1)}` : undefined}
+          sub={data.avgPe ? `Avg: ${data.avgPe.toFixed(1)}` : undefined}
           highlight={data.peRatio && data.avgPe ? (data.peRatio < data.avgPe * 0.9 ? C.positive : data.peRatio > data.avgPe * 1.1 ? C.negative : C.warning) : undefined}
         />
         <MetricItem

@@ -269,17 +269,17 @@ function RenderInforme({ informe, data }: { informe: InformeDetail; data?: any }
   return (
     <>
       <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-        <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>📋 Análisis Fundamental de {informe.company.name} ({informe.company.symbol})</h2>
-        <p style={{ color: C.textMuted, fontSize: F.sizeMd }}>{informe.company.sector} - Riesgo {informe.company.riskLevel}</p>
+        <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>📋 Fundamental Analysis of {informe.company.name} ({informe.company.symbol})</h2>
+        <p style={{ color: C.textMuted, fontSize: F.sizeMd }}>{informe.company.sector} · Risk {informe.company.riskLevel}</p>
       </div>
 
       {/* Datos Clave */}
       {informe.dataKey && (
         <div style={{ background: C.bgCard, borderRadius: R.lg, padding: '16px', marginBottom: '16px', borderLeft: `4px solid ${C.accentLight}` }}>
-          <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeBase, fontWeight: '600' }}>Datos clave (actualizados a {informe.dataKey.lastUpdated}):</h3>
+          <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeBase, fontWeight: '600' }}>Key data (as of {informe.dataKey.lastUpdated}):</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
             <div>
-              <p style={{ margin: 0, fontSize: F.sizeXs, color: C.textMuted }}>Precio actual</p>
+              <p style={{ margin: 0, fontSize: F.sizeXs, color: C.textMuted }}>Current price</p>
               <p style={{ margin: '4px 0 0', fontSize: F.sizeBase, fontWeight: '600', color: C.textPrimary }}>{informe.dataKey.price}</p>
             </div>
             <div>
@@ -287,7 +287,7 @@ function RenderInforme({ informe, data }: { informe: InformeDetail; data?: any }
               <p style={{ margin: '4px 0 0', fontSize: F.sizeBase, fontWeight: '600', color: C.textPrimary }}>{informe.dataKey.marketCap}</p>
             </div>
             <div>
-              <p style={{ margin: 0, fontSize: F.sizeXs, color: C.textMuted }}>Acciones</p>
+              <p style={{ margin: 0, fontSize: F.sizeXs, color: C.textMuted }}>Shares</p>
               <p style={{ margin: '4px 0 0', fontSize: F.sizeBase, fontWeight: '600', color: C.textPrimary }}>{informe.dataKey.sharesOutstanding}</p>
             </div>
           </div>
@@ -449,7 +449,7 @@ function RenderInforme({ informe, data }: { informe: InformeDetail; data?: any }
       </div>
 
       <div style={{ background: C.bgCard, borderRadius: R.lg, padding: '20px', marginBottom: '16px' }}>
-        <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeLg, fontWeight: '600' }}>📊 Análisis Fundamental (Tabla Resumen)</h3>
+        <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeLg, fontWeight: '600' }}>📊 Fundamental Analysis (Summary Table)</h3>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <tbody>
             {informe.summaryTable.rows.map((row, i) => (
@@ -477,7 +477,7 @@ function RenderInforme({ informe, data }: { informe: InformeDetail; data?: any }
       </div>
 
       <div style={{ background: C.bgCard, borderRadius: R.lg, padding: '20px', marginBottom: '16px' }}>
-        <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeLg, fontWeight: '600' }}>🎯 Precio Objetivo y Recomendación</h3>
+        <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeLg, fontWeight: '600' }}>🎯 Price Target & Recommendation</h3>
         <div style={{ marginTop: '12px', padding: '14px', borderRadius: R.md, background: getActionColor(informe.strategy.verdictAction) + '20', textAlign: 'center' }}>
           <span style={{ color: getActionColor(informe.strategy.verdictAction), fontWeight: 'bold', fontSize: F.sizeXxl }}>{informe.strategy.verdictAction}</span>
         </div>
@@ -489,7 +489,7 @@ function RenderInforme({ informe, data }: { informe: InformeDetail; data?: any }
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <tbody>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-              <td style={{ padding: '8px 0', color: C.textMuted }}>Zona de Compra</td>
+              <td style={{ padding: '8px 0', color: C.textMuted }}>Buy Zone</td>
               <td style={{ padding: '8px 0', color: C.positive, textAlign: 'right', fontWeight: '600' }}>{informe.strategy.buyZone}</td>
             </tr>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
@@ -509,7 +509,7 @@ function RenderInforme({ informe, data }: { informe: InformeDetail; data?: any }
       </div>
 
       <div style={{ background: C.bgCard, borderRadius: R.lg, padding: '20px', marginBottom: '16px' }}>
-        <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeLg, fontWeight: '600' }}>🧠 Conclusión Final</h3>
+        <h3 style={{ margin: '0 0 12px', color: C.textPrimary, fontSize: F.sizeLg, fontWeight: '600' }}>🧠 Final Conclusion</h3>
         <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, borderLeft: `4px solid ${getActionColor(informe.strategy.verdictAction)}` }}>
           <p style={{ margin: 0, color: C.textSecondary, fontSize: F.sizeBase, lineHeight: '1.6' }}>{informe.conclusion}</p>
         </div>
@@ -526,7 +526,7 @@ function RenderInformeLegacy({ data, formatNumber, getActionColor }: {
   return (
     <div style={{ textAlign: 'center', padding: '60px', color: C.textMuted }}>
       <p>El informe detallado no está disponible para este ticker.</p>
-      <p style={{ fontSize: F.sizeSm }}>Intenta analizar otro ticker para ver el nuevo formato.</p>
+      <p style={{ fontSize: F.sizeSm }}>Try analyzing another ticker to see the new format.</p>
     </div>
   );
 }
@@ -977,7 +977,7 @@ export default function Home() {
     const currentCount = isFreePlan ? readDailyAnalysisCount(today) : 0;
     if (isFreePlan && currentCount >= FREE_ANALYSIS_LIMIT) {
       setDailyAnalysisCount(currentCount);
-      setError('Límite diario de 5 análisis gratuitos alcanzado. Actualiza a Pro para seguir analizando.');
+      setError('Daily limit of 5 free analyses reached. Upgrade to Pro to keep analyzing.');
       return;
     }
 
@@ -1238,12 +1238,12 @@ export default function Home() {
                   fontSize: F.sizeBase, fontWeight: 700, cursor: 'pointer',
                 }}
               >
-                Elegir mi perfil
+                Choose my profile
               </button>
             ) : (
               <>
                 <p style={{ fontSize: F.sizeBase, color: C.textSecondary, margin: '0 0 12px', lineHeight: 1.6 }}>
-                  Crea tu cuenta gratis para desbloquear el informe completo y el plan de gestión.
+                  Create a free account to unlock the full report and trading plan.
                 </p>
                 <button
                   type="button"
@@ -1254,12 +1254,12 @@ export default function Home() {
                     fontSize: F.sizeBase, fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  Crear cuenta gratis
+                  Create free account
                 </button>
               </>
             )}
             <p style={{ fontSize: F.sizeXs, color: C.textMuted, marginTop: 10, lineHeight: 1.6 }}>
-              Acceso con Google. Sin tarjeta para explorar el plan Free.
+              Sign in with Google. No credit card needed to explore the Free plan.
             </p>
           </div>
           {showProfilePicker && <ProfileWelcome onSelect={applyProfile} />}
@@ -1289,7 +1289,7 @@ export default function Home() {
       <header style={{ display: 'flex', alignItems: 'center', padding: '12px 24px', borderBottom: `1px solid ${C.border}`, background: C.bg, position: isMobile ? 'sticky' : undefined, top: 0, zIndex: isMobile ? 100 : undefined }}>
         {isMobile && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menuOpen}
+            <button onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}
               style={{ padding: '4px 8px', border: 'none', background: 'transparent', color: C.textMuted, cursor: 'pointer', fontSize: F.sizeXxl }}>
               {menuOpen ? '✕' : '☰'}
             </button>
@@ -1299,7 +1299,7 @@ export default function Home() {
         )}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {status === 'loading' ? (
-            <span style={{ color: C.textMuted, fontSize: F.sizeBase }}>Cargando...</span>
+            <span style={{ color: C.textMuted, fontSize: F.sizeBase }}>Loading...</span>
           ) : session ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {session.user?.image && (
@@ -1311,10 +1311,10 @@ export default function Home() {
                   Trial {(session.user as any).trial?.daysLeft ?? 30}d
                 </span>
               )}
-              <button onClick={() => signOut()} aria-label="Cerrar sesión" style={{ padding: '6px 12px', borderRadius: R.sm, border: `1px solid ${C.negative}`, background: 'transparent', color: C.negative, cursor: 'pointer', fontSize: F.sizeSm }}>Salir</button>
+              <button onClick={() => signOut()} aria-label="Sign out" style={{ padding: '6px 12px', borderRadius: R.sm, border: `1px solid ${C.negative}`, background: 'transparent', color: C.negative, cursor: 'pointer', fontSize: F.sizeSm }}>Sign out</button>
             </div>
           ) : (
-            <button onClick={() => openAuth('signup')} aria-label="Crear cuenta gratis" style={{ padding: '8px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Crear cuenta</button>
+            <button onClick={() => openAuth('signup')} aria-label="Create free account" style={{ padding: '8px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Create account</button>
           )}
         </div>
       </header>
@@ -1337,7 +1337,7 @@ export default function Home() {
                 <div style={{ width: '36px', height: '36px', borderRadius: R.lg, background: `linear-gradient(135deg, ${C.accent} 0%, #6366F1 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.sizeXl, fontWeight: '700', color: C.textPrimary }}>P</div>
                 <span style={{ fontSize: F.sizeXl, fontWeight: '700', color: C.textPrimary }}>Prospector</span>
               </div>
-              <button onClick={() => setMenuOpen(false)} aria-label="Cerrar menú" style={{ padding: '4px 8px', border: 'none', background: 'transparent', color: C.textMuted, cursor: 'pointer', fontSize: F.sizeHero }}>✕</button>
+              <button onClick={() => setMenuOpen(false)}               aria-label="Close menu" style={{ padding: '4px 8px', border: 'none', background: 'transparent', color: C.textMuted, cursor: 'pointer', fontSize: F.sizeHero }}>✕</button>
             </div>
             <div style={{ display: 'flex', gap: '6px', marginBottom: '18px', flexWrap: 'wrap' }}>
               {PROFILE_IDS.map((pid) => {
@@ -1392,15 +1392,15 @@ export default function Home() {
             })()}
             <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: '16px', marginTop: '16px' }}>
               {status === 'loading' ? (
-                <span style={{ color: C.textMuted, fontSize: F.sizeBase }}>Cargando...</span>
+                <span style={{ color: C.textMuted, fontSize: F.sizeBase }}>Loading...</span>
               ) : session ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {session.user?.image && <img src={session.user.image} alt={session.user.name || 'User'} style={{ width: '32px', height: '32px', borderRadius: R.full }} />}
                   <span style={{ color: C.textSecondary, fontSize: F.sizeBase, flex: 1 }}>{session.user?.name}</span>
-                  <button onClick={() => { signOut(); setMenuOpen(false); }} aria-label="Cerrar sesión" style={{ padding: '8px 12px', borderRadius: R.sm, border: `1px solid ${C.negative}`, background: 'transparent', color: C.negative, cursor: 'pointer', fontSize: F.sizeSm }}>Salir</button>
+                  <button onClick={() => { signOut(); setMenuOpen(false); }} aria-label="Sign out" style={{ padding: '8px 12px', borderRadius: R.sm, border: `1px solid ${C.negative}`, background: 'transparent', color: C.negative, cursor: 'pointer', fontSize: F.sizeSm }}>Sign out</button>
                 </div>
               ) : (
-                <button onClick={() => openAuth('signup')} aria-label="Crear cuenta gratis" style={{ width: '100%', padding: '12px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Crear cuenta</button>
+                <button onClick={() => openAuth('signup')} aria-label="Create free account" style={{ width: '100%', padding: '12px 16px', borderRadius: R.md, border: 'none', background: C.accent, color: C.textPrimary, cursor: 'pointer', fontWeight: '600', fontSize: F.sizeBase }}>Create account</button>
               )}
             </div>
           </div>
@@ -1472,7 +1472,7 @@ export default function Home() {
                   textAlign: 'center', marginTop: '20px',
                   fontFamily: F.mono, letterSpacing: '0.02em',
                   animation: 'pulseSoft 1.5s ease-in-out infinite',
-                }}>Analizando {symbol.toUpperCase()}...</p>
+                 }}>Analyzing {symbol.toUpperCase()}...</p>
               </div>
             )}
 
@@ -1498,7 +1498,7 @@ export default function Home() {
                   <input
                     type="text"
                     value={symbol}
-                    placeholder="Otro ticker..."
+                    placeholder="Another ticker..."
                     onKeyDown={e => { if (e.key === 'Enter') searchStock(); }}
                     onChange={e => {
                       setSymbol(e.target.value);
@@ -1525,7 +1525,7 @@ export default function Home() {
                       {suggestionsLoading && suggestions.length === 0 && (
                         <div style={{ padding: '14px', textAlign: 'center', color: C.textMuted, fontSize: F.sizeSm, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                           <span style={{ display: 'inline-block', animation: 'spin 0.8s linear infinite', fontSize: '14px' }}>&#8635;</span>
-                          Buscando...
+                          Searching...
                         </div>
                       )}
                       {suggestions.map(s => (
@@ -1548,7 +1548,7 @@ export default function Home() {
                     fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer',
                     opacity: loading ? 0.6 : 1, fontFamily: F.family,
                   }}>
-                  {loading ? '...' : 'Buscar'}
+                  {loading ? '...' : 'Search'}
                 </button>
               </div>
             )}
@@ -1634,14 +1634,14 @@ export default function Home() {
                     fontSize: F.sizeLg,
                   }}
                 >
-                  Crear cuenta gratis
+                  Create free account
                 </button>
               </div>
             ) : (
               <>
                 <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                  <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>Mi Portafolio</h2>
-                  <p style={{ color: C.textMuted }}>Acciones en seguimiento</p>
+                  <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>My Portfolio</h2>
+                  <p style={{ color: C.textMuted }}>Stocks you are tracking</p>
                 </div>
 
                 {portfolio.length > 0 && (
@@ -1789,7 +1789,7 @@ export default function Home() {
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  Crear cuenta gratis
+                  Create free account
                 </button>
               </div>
             ) : (
@@ -1797,7 +1797,7 @@ export default function Home() {
                 {/* Header */}
                 <div style={{ marginBottom: '24px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <h2 style={{ color: C.textPrimary, fontSize: F.sizeHero, fontWeight: '600', margin: 0 }}>Mi Watchlist</h2>
+                    <h2 style={{ color: C.textPrimary, fontSize: F.sizeHero, fontWeight: '600', margin: 0 }}>My Watchlist</h2>
                     <button
                       onClick={() => setView('analyzer')}
                       style={{
@@ -1814,10 +1814,10 @@ export default function Home() {
                         gap: '6px',
                       }}
                     >
-                      <span style={{ fontSize: F.sizeLg }}>+</span> Agregar
+                      <span style={{ fontSize: F.sizeLg }}>+</span> Add
                     </button>
                   </div>
-                  <p style={{ color: C.textMuted, fontSize: F.sizeMd, margin: 0 }}>{watchlist.length} {watchlist.length === 1 ? 'acción' : 'acciones'} en seguimiento</p>
+                  <p style={{ color: C.textMuted, fontSize: F.sizeMd, margin: 0 }}>{watchlist.length} {watchlist.length === 1 ? 'stock' : 'stocks'} watched</p>
                 </div>
 
                 {watchlist.length === 0 ? (
@@ -1925,7 +1925,7 @@ export default function Home() {
                               ) : (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                   <InlineOrbLoader state="working" size={20} />
-                                  <span style={{ color: C.textMuted, fontSize: F.sizeBase }}>Cargando...</span>
+                                  <span style={{ color: C.textMuted, fontSize: F.sizeBase }}>Loading...</span>
                                 </div>
                               )}
                             </div>
@@ -2134,8 +2134,8 @@ export default function Home() {
           ) : (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: C.textMuted }}>
               <p style={{ fontSize: '48px', margin: '0 0 16px' }}>📋</p>
-              <p style={{ color: C.textPrimary, fontSize: F.sizeXl, marginBottom: '8px' }}>Sin informe disponible</p>
-              <p style={{ marginBottom: '20px' }}>Analiza una acción para ver el informe detallado</p>
+              <p style={{ color: C.textPrimary, fontSize: F.sizeXl, marginBottom: '8px' }}>No report available</p>
+              <p style={{ marginBottom: '20px' }}>Analyze a stock to see the detailed report</p>
               <button
                 onClick={() => setView('analyzer')}
                 style={{
@@ -2144,7 +2144,7 @@ export default function Home() {
                   fontWeight: '600', fontSize: F.sizeBase,
                 }}
               >
-                Buscar acción
+                Search stock
               </button>
             </div>
           )}
@@ -2157,8 +2157,8 @@ export default function Home() {
           <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px', textAlign: 'center', animation: view === 'risk-report' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
             <div style={{ background: C.bgCard, borderRadius: '16px', padding: '80px 32px', border: `1px solid ${C.border}` }}>
               <p style={{ fontSize: '48px', margin: '0 0 16px' }}>📊</p>
-              <p style={{ color: C.textPrimary, fontSize: F.sizeXl, marginBottom: '8px' }}>Sin Risk Report</p>
-              <p style={{ color: C.textMuted, fontSize: F.sizeMd, marginBottom: '20px' }}>Analiza una acción primero para ver su análisis de riesgo</p>
+              <p style={{ color: C.textPrimary, fontSize: F.sizeXl, marginBottom: '8px' }}>No Risk Report</p>
+              <p style={{ color: C.textMuted, fontSize: F.sizeMd, marginBottom: '20px' }}>Analyze a stock first to see its risk analysis</p>
               <button
                 onClick={() => setView('analyzer')}
                 style={{
@@ -2167,7 +2167,7 @@ export default function Home() {
                   fontWeight: '600', fontSize: F.sizeBase,
                 }}
               >
-                Buscar acción
+                Search stock
               </button>
             </div>
           </div>
@@ -2425,7 +2425,7 @@ export default function Home() {
                 </div>
 
                 <div style={{ marginBottom: '16px' }}>
-                  <label style={{ display: 'block', marginBottom: '8px', color: C.textMuted, fontSize: F.sizeBase }}>Precio objetivo</label>
+              <label style={{ display: 'block', marginBottom: '8px', color: C.textMuted, fontSize: F.sizeBase }}>Target price</label>
                   <input
                     type="number"
                     value={watchlistForm.alertPrice}
@@ -2581,12 +2581,12 @@ export default function Home() {
             </div>
             
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', color: C.textMuted, fontSize: F.sizeBase }}>Precio objetivo (opcional)</label>
+              <label style={{ display: 'block', marginBottom: '8px', color: C.textMuted, fontSize: F.sizeBase }}>Target price (optional)</label>
               <input
                 type="number"
                 value={addForm.targetPrice}
                 onChange={e => setAddForm({ ...addForm, targetPrice: e.target.value })}
-                placeholder="Precio objetivo"
+                placeholder="Target price"
                 style={{
                   width: '100%',
                   padding: '12px',
@@ -2737,7 +2737,7 @@ export default function Home() {
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', color: C.textMuted, fontSize: F.sizeBase }}>Precio objetivo</label>
+              <label style={{ display: 'block', marginBottom: '8px', color: C.textMuted, fontSize: F.sizeBase }}>Target price</label>
               <input
                 type="number"
                 value={addForm.targetPrice}
@@ -3877,7 +3877,7 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             <span style={{ fontSize: F.sizeXl, width: '24px', textAlign: 'center' }}>{getStatusIcon(preTradeChecklist.goodTiming).icon}</span>
-                            <span style={{ fontSize: F.sizeMd, color: getStatusTextColor(preTradeChecklist.goodTiming) }}>Analizando tiempo...</span>
+                            <span style={{ fontSize: F.sizeMd, color: getStatusTextColor(preTradeChecklist.goodTiming) }}>Analyzing timing...</span>
                           </div>
                         )}
                       </div>
@@ -3885,10 +3885,10 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
                       {/* 6. Volatilidad */}
                       <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, borderLeft: `4px solid ${C.accentLight}` }}>
                         <h4 style={{ margin: '0 0 12px', color: C.accentLight, fontSize: F.sizeBase }}>🟣 6. VOLATILIDAD</h4>
-                        <p style={{ margin: '0 0 8px', fontSize: F.sizeSm, color: C.textMuted }}>IV Rank: <span style={{ color: data.optionsAnalysis?.ivRank > 50 ? C.warning : C.positive, fontWeight: '600' }}>{(data.optionsAnalysis?.ivRank || 0).toFixed(0)}%</span> - {data.optionsAnalysis?.ivRank > 50 ? 'Alta (vender spreads)' : 'Baja (comprar spreads)'}</p>
+                        <p style={{ margin: '0 0 8px', fontSize: F.sizeSm, color: C.textMuted }}>IV Rank: <span style={{ color: data.optionsAnalysis?.ivRank > 50 ? C.warning : C.positive, fontWeight: '600' }}>{(data.optionsAnalysis?.ivRank || 0).toFixed(0)}%</span> - {data.optionsAnalysis?.ivRank > 50 ? 'High (sell spreads)' : 'Low (buy spreads)'}</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <span style={{ fontSize: F.sizeXl, width: '24px', textAlign: 'center' }}>{getStatusIcon(preTradeChecklist.ivFavorable).icon}</span>
-                          <span style={{ fontSize: F.sizeMd, color: getStatusTextColor(preTradeChecklist.ivFavorable) }}>¿Estrategia alineada con IV actual?</span>
+                          <span style={{ fontSize: F.sizeMd, color: getStatusTextColor(preTradeChecklist.ivFavorable) }}>Strategy aligned with current IV?</span>
                         </div>
                       </div>
 
@@ -3896,18 +3896,18 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
                       <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, borderLeft: `4px solid ${C.warning}` }}>
                         <h4 style={{ margin: '0 0 12px', color: C.warning, fontSize: F.sizeBase }}>⚠️ 7. EVENTOS</h4>
                         <p style={{ margin: '0 0 8px', fontSize: F.sizeSm, color: C.textMuted }}>
-                          Earnings: <span style={{ color: data.optionsAnalysis?.earningsDate ? C.warning : C.positive, fontWeight: '600' }}>
-                            {data.optionsAnalysis?.earningsDate || 'Ninguno cercano'}
+                          Earnings:                           <span style={{ color: data.optionsAnalysis?.earningsDate ? C.warning : C.positive, fontWeight: '600' }}>
+                            {data.optionsAnalysis?.earningsDate || 'None nearby'}
                           </span>
                           {data.optionsAnalysis?.earningsDaysUntil && data.optionsAnalysis?.earningsDaysUntil <= 30 && (
                             <span style={{ marginLeft: '8px', fontSize: F.sizeXs, padding: '2px 6px', background: data.optionsAnalysis.earningsDaysUntil <= 14 ? C.negativeBg : C.warningBg, borderRadius: '4px', color: data.optionsAnalysis.earningsDaysUntil <= 14 ? C.negative : C.warning }}>
-                              {data.optionsAnalysis.earningsDaysUntil <= 0 ? '⚠️ YA PASÓ' : `En ${data.optionsAnalysis.earningsDaysUntil} días`}
+                              {data.optionsAnalysis.earningsDaysUntil <= 0 ? '⚠️ PASSED' : `In ${data.optionsAnalysis.earningsDaysUntil} days`}
                             </span>
                           )}
                         </p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <span style={{ fontSize: F.sizeXl, width: '24px', textAlign: 'center' }}>{getStatusIcon(preTradeChecklist.noEvents).icon}</span>
-                          <span style={{ fontSize: F.sizeMd, color: getStatusTextColor(preTradeChecklist.noEvents) }}>¿Sin eventos en {'>'}14 días?</span>
+                          <span style={{ fontSize: F.sizeMd, color: getStatusTextColor(preTradeChecklist.noEvents) }}>No events in {'>'}14 days?</span>
                         </div>
                       </div>
 
@@ -3974,7 +3974,7 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
           {/* Screener */}
           {screenerLoading ? (
             <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-              <ThinkingOrbLoader state="searching" size={64} label="Analizando acciones..." />
+              <ThinkingOrbLoader state="searching" size={64} label="Scanning stocks..." />
             </div>
           ) : screenerError ? (
             <div style={{ padding: '16px', borderRadius: R.md, background: C.negativeBg, color: C.negative, textAlign: 'center', marginBottom: '16px' }}>
@@ -3985,7 +3985,7 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
               {/* Summary */}
               <div style={{ background: C.bgCard, borderRadius: R.lg, padding: '20px', marginBottom: '20px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <h3 style={{ margin: 0, color: C.textPrimary, fontSize: F.sizeXl }}>📊 Resumen del Screener</h3>
+                  <h3 style={{ margin: 0, color: C.textPrimary, fontSize: F.sizeXl }}>📊 Screener Summary</h3>
                   <button
                     onClick={loadScreener}
                     disabled={screenerLoading}
@@ -4008,25 +4008,25 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
                     ) : (
                       '🔄'
                     )}
-                    Refrescar
+                    Refresh
                   </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '12px' }}>
                   <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, textAlign: 'center' }}>
                     <p style={{ margin: '0 0 4px', fontSize: F.sizeHero, fontWeight: 'bold', color: C.positive }}>{screenerData.summary?.excellent || 0}</p>
-                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Excelentes</p>
+                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Excellent</p>
                   </div>
                   <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, textAlign: 'center' }}>
                     <p style={{ margin: '0 0 4px', fontSize: F.sizeHero, fontWeight: 'bold', color: C.accentLight }}>{screenerData.summary?.buena || 0}</p>
-                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Buenas</p>
+                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Good</p>
                   </div>
                   <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, textAlign: 'center' }}>
                     <p style={{ margin: '0 0 4px', fontSize: F.sizeHero, fontWeight: 'bold', color: C.warning }}>{screenerData.summary?.regular || 0}</p>
-                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Regulares</p>
+                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Fair</p>
                   </div>
                   <div style={{ background: C.bg, padding: '16px', borderRadius: R.md, textAlign: 'center' }}>
                     <p style={{ margin: '0 0 4px', fontSize: F.sizeHero, fontWeight: 'bold', color: C.negative }}>{screenerData.summary?.notRecommended || 0}</p>
-                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>No Recomendadas</p>
+                    <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textMuted }}>Not Recommended</p>
                   </div>
                   <div 
                     onClick={() => setShowChanges(!showChanges)}
@@ -4043,9 +4043,9 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
                       {symbolChanges.added.length > 0 && <span style={{ color: C.positive }}>+{symbolChanges.added.length}</span>}
                       {symbolChanges.added.length > 0 && symbolChanges.removed.length > 0 && ' / '}
                       {symbolChanges.removed.length > 0 && <span style={{ color: C.negative }}>-{symbolChanges.removed.length}</span>}
-                      {symbolChanges.added.length === 0 && symbolChanges.removed.length === 0 && <span style={{ color: C.textMuted }}>Sin cambios</span>}
+                      {symbolChanges.added.length === 0 && symbolChanges.removed.length === 0 && <span style={{ color: C.textMuted }}>No changes</span>}
                     </p>
-                    <p style={{ margin: 0, fontSize: F.sizeXs, color: C.textMuted }}>Ver cambios {showChanges ? '▲' : '▼'}</p>
+                    <p style={{ margin: 0, fontSize: F.sizeXs, color: C.textMuted }}>View changes {showChanges ? '▲' : '▼'}</p>
                   </div>
                 </div>
 

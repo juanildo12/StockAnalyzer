@@ -16,9 +16,9 @@ export interface AuthModalProps {
 }
 
 const BENEFITS = [
-  '5 análisis completos al día gratis',
-  'Briefing matutino y trade picks',
-  'Watchlist, alertas y AI Coach',
+  '5 full analyses per day free',
+  'Morning briefing and trade picks',
+  'Watchlist, alerts, and AI Coach',
 ];
 
 export default function AuthModal({ open, initialMode = 'signup', resetToken, callbackUrl = '/', onClose }: AuthModalProps) {
@@ -43,9 +43,9 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
   }, [open, initialMode, hasReset]);
 
   const title = useMemo(() => {
-    if (mode === 'reset') return 'Nueva contraseña';
-    if (mode === 'login') return 'Entrar en Prospector';
-    return 'Crea tu cuenta gratis';
+    if (mode === 'reset') return 'New password';
+    if (mode === 'login') return 'Sign in to Prospector';
+    return 'Create your free account';
   }, [mode]);
 
   if (!open) return null;
@@ -63,11 +63,11 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
   const submitSignup = async () => {
     setError(null);
     if (!email.trim() || !password) {
-      setError('Completa email y contraseña.');
+      setError('Enter your email and password.');
       return;
     }
     if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.');
+      setError('Password must be at least 8 characters.');
       return;
     }
     setBusy(true);
@@ -80,7 +80,7 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || 'No pudimos crear la cuenta.');
+        setError(data?.error || 'We could not create the account.');
         setBusy(false);
         return;
       }
@@ -89,11 +89,11 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
         finish();
         return;
       }
-      setInfo('Cuenta creada. Entra con tu nueva contraseña.');
+      setInfo('Account created. Sign in with your new password.');
       setMode('login');
       trackSignupError('post_register_signin', 'email');
     } catch {
-      setError('No pudimos crear la cuenta. Revisa tu conexión.');
+      setError('We could not create the account. Check your connection.');
     }
     setBusy(false);
   };
@@ -101,7 +101,7 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
   const submitLogin = async () => {
     setError(null);
     if (!email.trim() || !password) {
-      setError('Completa email y contraseña.');
+      setError('Enter your email and password.');
       return;
     }
     setBusy(true);
@@ -112,9 +112,9 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
         return;
       }
       trackSignupError(result?.error || 'credentials', 'email');
-      setError('Email o contraseña incorrectos.');
+      setError('Incorrect email or password.');
     } catch {
-      setError('No pudimos entrar. Revisa tu conexión.');
+      setError('We could not sign in. Check your connection.');
     }
     setBusy(false);
   };
@@ -122,15 +122,15 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
   const submitReset = async () => {
     setError(null);
     if (!resetToken) {
-      setError('El enlace no es válido o ha caducado.');
+      setError('The link is invalid or has expired.');
       return;
     }
     if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.');
+      setError('Password must be at least 8 characters.');
       return;
     }
     if (password !== confirm) {
-      setError('Las contraseñas no coinciden.');
+      setError('Passwords do not match.');
       return;
     }
     setBusy(true);
@@ -142,17 +142,17 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || 'No pudimos cambiar la contraseña.');
+        setError(data?.error || 'We could not update the password.');
         setBusy(false);
         return;
       }
       setEmail(String(data?.email || email));
       setPassword('');
       setConfirm('');
-      setInfo('Contraseña actualizada. Ya puedes iniciar sesión.');
+      setInfo('Password updated. You can sign in now.');
       setMode('login');
     } catch {
-      setError('No pudimos cambiar la contraseña. Revisa tu conexión.');
+      setError('We could not update the password. Check your connection.');
     }
     setBusy(false);
   };
@@ -160,7 +160,7 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
   const forgot = async () => {
     setError(null);
     if (!email.trim()) {
-      setError('Escribe tu email para enviarte el enlace.');
+      setError('Enter your email to send the link.');
       return;
     }
     setBusy(true);
@@ -172,12 +172,12 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || 'No pudimos enviar el email.');
+        setError(data?.error || 'We could not send the email.');
       } else {
-        setInfo(data?.message || 'Si ese email tiene cuenta, te enviamos un enlace.');
+        setInfo(data?.message || 'If that email has an account, we sent you a link.');
       }
     } catch {
-      setError('No pudimos enviar el email. Revisa tu conexión.');
+      setError('We could not send the email. Check your connection.');
     }
     setBusy(false);
   };
@@ -204,7 +204,7 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
       >
         <button
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label="Close"
           style={{ position: 'absolute', top: 14, right: 14, border: 'none', background: 'transparent', color: C.textMuted, cursor: 'pointer', fontSize: 18 }}
         >
           ✕
@@ -217,7 +217,7 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
 
         {mode !== 'reset' && (
           <p style={{ margin: '0 0 16px', fontSize: F.sizeSm, color: C.textSecondary, lineHeight: 1.6 }}>
-            {mode === 'login' ? 'Entra para continuar donde lo dejaste.' : 'Gratis, sin tarjeta. En 30 segundos.'}
+            {mode === 'login' ? 'Sign in to pick up where you left off.' : 'Free, no credit card. Ready in 30 seconds.'}
           </p>
         )}
 
@@ -244,19 +244,19 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
                 cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.7 : 1,
               }}
             >
-              <GoogleIcon /> Continuar con Google
+              <GoogleIcon /> Continue with Google
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0', color: C.textMuted, fontSize: F.sizeXs }}>
-              <span style={{ flex: 1, height: 1, background: C.border }} />o con tu email<span style={{ flex: 1, height: 1, background: C.border }} />
+              <span style={{ flex: 1, height: 1, background: C.border }} />or with your email<span style={{ flex: 1, height: 1, background: C.border }} />
             </div>
           </>
         )}
 
         <div style={{ display: 'grid', gap: 10 }}>
           {mode === 'signup' && (
-            <Field label="Nombre (opcional)">
-              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" style={inp} placeholder="Tu nombre" />
+            <Field label="Name (optional)">
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" style={inp} placeholder="Your name" />
             </Field>
           )}
 
@@ -275,34 +275,34 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
           )}
 
           {mode !== 'login' && (
-            <Field label={mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}>
+            <Field label={mode === 'reset' ? 'New password' : 'Password'}>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === 'reset' ? 'new-password' : 'new-password'}
                 style={inp}
-                placeholder="Mínimo 8 caracteres"
+                placeholder="At least 8 characters"
               />
             </Field>
           )}
 
           {mode !== 'signup' && mode !== 'reset' && (
-            <Field label="Contraseña">
+            <Field label="Password">
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 style={inp}
-                placeholder="Tu contraseña"
+                placeholder="Your password"
               />
             </Field>
           )}
 
           {mode === 'reset' && (
-            <Field label="Repite la contraseña">
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" style={inp} placeholder="Repite la contraseña" />
+            <Field label="Repeat password">
+              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" style={inp} placeholder="Repeat password" />
             </Field>
           )}
         </div>
@@ -328,32 +328,32 @@ export default function AuthModal({ open, initialMode = 'signup', resetToken, ca
             cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.7 : 1,
           }}
         >
-          {busy ? 'Procesando…' : mode === 'signup' ? 'Crear cuenta' : mode === 'login' ? 'Entrar' : 'Guardar contraseña'}
+          {busy ? 'Processing…' : mode === 'signup' ? 'Create account' : mode === 'login' ? 'Sign in' : 'Save password'}
         </button>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
           {mode === 'login' ? (
             <>
               <button type="button" onClick={() => { setMode('signup'); setError(null); setInfo(null); }} style={linkBtn}>
-                Crear cuenta
+                Create account
               </button>
               <button type="button" onClick={forgot} disabled={busy} style={linkBtn}>
-                ¿Olvidaste tu contraseña?
+                Forgot your password?
               </button>
             </>
           ) : mode === 'signup' ? (
             <button type="button" onClick={() => { setMode('login'); setError(null); setInfo(null); }} style={linkBtn}>
-              Ya tengo cuenta · Entrar
+              I already have an account · Sign in
             </button>
           ) : (
             <button type="button" onClick={() => { setMode('login'); setError(null); setInfo(null); }} style={linkBtn}>
-              Volver a entrar
+              Back to sign in
             </button>
           )}
         </div>
 
         <p style={{ margin: '14px 0 0', fontSize: F.sizeXs, color: C.textMuted, lineHeight: 1.5 }}>
-          Al continuar aceptas los <a href="/terms" style={{ color: C.accent }}>Términos</a> y la <a href="/privacy" style={{ color: C.accent }}>Privacidad</a>. No es asesoría financiera.
+          By continuing you accept the <a href="/terms" style={{ color: C.accent }}>Terms</a> and <a href="/privacy" style={{ color: C.accent }}>Privacy</a> policy. It is not financial advice.
         </p>
       </div>
     </div>

@@ -87,22 +87,22 @@ function fmtPct(value: unknown, digits = 1): string {
 
 function actionStyle(action: string) {
   const normalized = String(action || '').toUpperCase();
-  if (normalized.includes('COMPR')) {
+  if (normalized.includes('BUY')) {
     return { color: C.positive, background: C.positiveBg, border: C.positiveBorder };
   }
-  if (normalized.includes('VENDER')) {
+  if (normalized.includes('SELL')) {
     return { color: C.negative, background: C.negativeBg, border: C.negativeBorder };
   }
   return { color: C.warning, background: C.warningBg, border: C.warningBorder };
 }
 
 const LOCKED_FEATURES = [
-  { title: 'Informe fundamental completo', desc: 'Cash, deuda, márgenes y crecimiento año a año.' },
-  { title: 'Valoración Graham + NNWC', desc: 'Fair value, FCF yield y margen de seguridad.' },
-  { title: 'Plan de trading', desc: 'Entrada, objetivos, stop y risk/reward.' },
-  { title: 'AI Coach', desc: 'Pregunta y ajusta tu tesis con contexto.' },
-  { title: 'Alertas y watchlist', desc: 'Sigue tus niveles y catalizadores.' },
-  { title: 'Briefing y trade picks', desc: 'Ideas accionables cada mañana.' },
+  { title: 'Full fundamental report', desc: 'Cash, debt, margins, and year-over-year growth.' },
+  { title: 'Graham Valuation + NNWC', desc: 'Fair value, FCF yield, and margin of safety.' },
+  { title: 'Trading plan', desc: 'Entry, targets, stop, and risk/reward.' },
+  { title: 'AI Coach', desc: 'Ask questions and refine your thesis with context.' },
+  { title: 'Alerts and watchlist', desc: 'Track your levels and catalysts.' },
+  { title: 'Briefing and trade picks', desc: 'Actionable ideas every morning.' },
 ];
 
 export default function GuestAnalysisPreview({
@@ -123,7 +123,7 @@ export default function GuestAnalysisPreview({
   const changePct = num(quote?.regularMarketChangePercent);
   const target = num(quote?.targetMeanPrice) || num(summary?.targetMeanPrice) || num(recommendation?.targetPrice);
   const upside = target > 0 && price > 0 ? ((target / price) - 1) * 100 : null;
-  const action = String(recommendation?.action || summary?.verdict || 'MANTENER').toUpperCase();
+  const action = String(recommendation?.action || summary?.verdict || 'HOLD').toUpperCase();
   const tone = actionStyle(action);
   const companyName = quote?.longName || quote?.shortName || symbol;
   const buyLow = num(recommendation?.buyZoneLow) || num(summary?.buyZoneLow);
@@ -140,27 +140,27 @@ export default function GuestAnalysisPreview({
 
   const metrics = [
     {
-      label: 'Precio objetivo',
+      label: 'Target price',
       value: target > 0 ? fmtPrice(target) : '—',
-      hint: upside != null ? `${upside >= 0 ? '+' : ''}${upside.toFixed(1)}% vs precio` : 'Consenso de analistas',
+      hint: upside != null ? `${upside >= 0 ? '+' : ''}${upside.toFixed(1)}% vs price` : 'Analyst consensus',
       tone: upside != null && upside < 0 ? C.negative : C.textPrimary,
     },
     {
-      label: 'Zona de compra',
+      label: 'Buy zone',
       value: buyLow > 0 && buyHigh > 0 ? `${fmtPrice(buyLow)} – ${fmtPrice(buyHigh)}` : '—',
-      hint: 'Rango sugerido por el motor',
+      hint: 'Suggested range by the engine',
       tone: C.textPrimary,
     },
     {
       label: 'Stop loss',
       value: stop > 0 ? fmtPrice(stop) : '—',
-      hint: 'Gestión de riesgo',
+      hint: 'Risk management',
       tone: C.negative,
     },
     {
-      label: 'P/E actual',
+      label: 'Current P/E',
       value: pe > 0 ? pe.toFixed(1) : '—',
-      hint: avgPe > 0 ? `Media 6m ${avgPe.toFixed(1)}` : 'Valuación',
+      hint: avgPe > 0 ? `6m avg ${avgPe.toFixed(1)}` : 'Valuation',
       tone: C.textPrimary,
     },
     {
@@ -170,21 +170,21 @@ export default function GuestAnalysisPreview({
       tone: C.textPrimary,
     },
     {
-      label: 'Crecimiento ingresos',
+      label: 'Revenue growth',
       value: revenueGrowth ? fmtPct(revenueGrowth) : '—',
-      hint: 'Interanual',
+      hint: 'Year over year',
       tone: revenueGrowth > 0 ? C.positive : C.negative,
     },
     {
-      label: 'Margen de beneficio',
+      label: 'Profit margin',
       value: profitMargin ? fmtPct(profitMargin) : '—',
-      hint: 'Rentabilidad',
+      hint: 'Profitability',
       tone: profitMargin > 0 ? C.positive : C.negative,
     },
     {
-      label: 'Rango 52 semanas',
+      label: '52-week range',
       value: low52 > 0 && high52 > 0 ? `${fmtPrice(low52)} – ${fmtPrice(high52)}` : '—',
-      hint: 'Mínimo / máximo',
+      hint: 'Low / high',
       tone: C.textPrimary,
     },
   ];
@@ -211,11 +211,11 @@ export default function GuestAnalysisPreview({
           <div style={{ padding: '44px 28px', textAlign: 'center' }}>
             <InlineOrbLoader size={64} />
             <div style={{ marginTop: 16, fontSize: F.sizeLg, fontWeight: 700, color: C.textPrimary }}>
-              Generando análisis real de {symbol || 'AAPL'}...
+              Generating real analysis for {symbol || 'AAPL'}...
             </div>
             <p style={{ margin: '8px auto 0', maxWidth: 420, fontSize: F.sizeSm, color: C.textSecondary, lineHeight: 1.6 }}>
-              Estamos leyendo precio, fundamentales, técnicos y consenso de analistas.
-              Sin cuenta, sin tarjeta.
+              We are reading price, fundamentals, technicals, and analyst consensus.
+              No account, no credit card.
             </p>
           </div>
         )}
@@ -223,14 +223,14 @@ export default function GuestAnalysisPreview({
         {!loading && error && (
           <div style={{ padding: '36px 28px', textAlign: 'center' }}>
             <div style={{ fontSize: F.sizeXs, fontWeight: 800, letterSpacing: '0.12em', color: C.warning, textTransform: 'uppercase' }}>
-              Vista previa
+              Preview
             </div>
             <h2 style={{ margin: '10px 0 8px', fontSize: F.sizeXxl, color: C.textPrimary, letterSpacing: '-0.02em' }}>
-              {isLimitError ? 'Alcanzaste el límite de pruebas' : 'No pudimos cargar el análisis'}
+              {isLimitError ? 'You reached the trial limit' : 'We could not load the analysis'}
             </h2>
             <p style={{ margin: '0 auto 20px', maxWidth: 520, fontSize: F.sizeBase, color: C.textSecondary, lineHeight: 1.7 }}>
               {isLimitError
-                ? 'Crea una cuenta gratis para seguir analizando acciones y desbloquear el informe completo.'
+                ? 'Create a free account to keep analyzing stocks and unlock the full report.'
                 : error}
             </p>
             <button
@@ -243,7 +243,7 @@ export default function GuestAnalysisPreview({
                 boxShadow: `0 6px 18px ${C.accent30}`,
               }}
             >
-              Crear cuenta gratis
+              Create free account
             </button>
           </div>
         )}
@@ -262,7 +262,7 @@ export default function GuestAnalysisPreview({
                       color: C.accentLight, textTransform: 'uppercase',
                     }}
                   >
-                    Vista previa gratis · Datos reales
+                    Free preview · Real data
                   </div>
                   <h2 style={{ margin: '12px 0 6px', fontSize: F.sizeXxl, color: C.textPrimary, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
                     <span style={{ fontFamily: F.mono }}>{quote.symbol}</span>{' '}
@@ -288,13 +288,13 @@ export default function GuestAnalysisPreview({
                   }}
                 >
                   <div style={{ fontSize: F.sizeXs, fontWeight: 800, letterSpacing: '0.1em', color: tone.color, textTransform: 'uppercase' }}>
-                    Señal del motor
+                    Engine signal
                   </div>
                   <div style={{ marginTop: 4, fontSize: F.sizeXl, fontWeight: 900, color: tone.color }}>
                     {action}
                   </div>
                   <div style={{ fontSize: F.sizeXs, color: C.textMuted }}>
-                    {Math.max(0, Math.min(100, num(recommendation?.confidence)))}% confianza
+                    {Math.max(0, Math.min(100, num(recommendation?.confidence)))}% confidence
                   </div>
                 </div>
               </div>
@@ -306,10 +306,10 @@ export default function GuestAnalysisPreview({
                 }}
               >
                 <div style={{ fontSize: F.sizeXs, fontWeight: 800, letterSpacing: '0.1em', color: C.accentLight, textTransform: 'uppercase' }}>
-                  Por qué
+                  Why
                 </div>
                 <p style={{ margin: '6px 0 0', fontSize: F.sizeBase, color: C.textSecondary, lineHeight: 1.7 }}>
-                  {recommendation?.reasoning || 'Análisis generado con el mismo motor que usan los usuarios de Prospector.'}
+                  {recommendation?.reasoning || 'Analysis generated with the same engine used by Prospector users.'}
                 </p>
               </div>
             </div>
@@ -317,10 +317,10 @@ export default function GuestAnalysisPreview({
             <div style={{ padding: '22px 28px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
                 <div style={{ fontSize: F.sizeXs, fontWeight: 800, letterSpacing: '0.1em', color: C.textMuted, textTransform: 'uppercase' }}>
-                  Radiografía rápida
+                  Quick snapshot
                 </div>
                 <div style={{ fontSize: F.sizeXs, color: C.textMuted }}>
-                  No es asesoría financiera · Datos de mercado reales
+                  Not financial advice · Real market data
                 </div>
               </div>
               <div
@@ -362,13 +362,13 @@ export default function GuestAnalysisPreview({
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontSize: F.sizeXs, fontWeight: 800, letterSpacing: '0.1em', color: C.accentLight, textTransform: 'uppercase' }}>
-                      Desbloquea el análisis completo
+                      Unlock the full analysis
                     </div>
                     <h3 style={{ margin: '6px 0 4px', fontSize: F.sizeXl, color: C.textPrimary, letterSpacing: '-0.02em' }}>
-                      Lo que ya está listo para {quote.symbol}
+                      What is already ready for {quote.symbol}
                     </h3>
                     <p style={{ margin: 0, fontSize: F.sizeSm, color: C.textSecondary, lineHeight: 1.6 }}>
-                      Crea tu cuenta gratis y abre el informe completo, el plan de gestión y el AI Coach.
+                      Create your free account and open the full report, trading plan, and AI Coach.
                     </p>
                   </div>
                   <button
@@ -382,7 +382,7 @@ export default function GuestAnalysisPreview({
                       boxShadow: `0 6px 18px ${C.accent30}`, whiteSpace: 'nowrap',
                     }}
                   >
-                    Crear cuenta gratis
+                    Create free account
                   </button>
                 </div>
 
@@ -420,15 +420,15 @@ export default function GuestAnalysisPreview({
                 </div>
 
                 <p style={{ margin: '14px 0 0', fontSize: F.sizeXs, color: C.textMuted, lineHeight: 1.6 }}>
-                  Sin tarjeta · Google en 1 clic · 5 análisis gratis al día
+                  No credit card · One-click Google sign-in · 5 free analyses per day
                 </p>
               </div>
             </div>
 
             <div style={{ padding: '0 28px 24px' }}>
               <div style={{ fontSize: F.sizeXs, color: C.textMuted, lineHeight: 1.6 }}>
-                Vista previa generada con datos reales de mercado. La señal y los niveles son
-                informativos y no constituyen asesoría financiera.
+                Preview generated with real market data. The signal and levels are
+                informational and do not constitute financial advice.
               </div>
             </div>
           </>

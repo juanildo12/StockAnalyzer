@@ -102,16 +102,16 @@ const PRINCIPLE_ICONS: Record<string, string> = {
 };
 
 const PRINCIPLE_DESCRIPTIONS: Record<string, string> = {
-  'PE Ratio': 'P/E por debajo del promedio del sector indica subvaloración',
-  'Price/Book': 'P/B bajo 1.0 sugiere compra por debajo del valor contable',
-  'Debt/Equity': 'Deuda equitativa baja reduce riesgo financiero',
-  'Current Ratio': 'Liquidez saludable para cubrir obligaciones',
-  'ROE': 'Retorno sólido sobre el capital de los accionistas',
-  'Revenue Growth': 'Crecimiento constante de ingresos año tras año',
-  'Earnings Growth': 'Ganancias en expansión con margen creciente',
-  'Dividend Yield': 'Rendimiento por dividendos competitivo',
-  'vs 52w Range': 'Cerca del mínimo de 52 semanas = oportunidad',
-  'Free Cash Flow': 'Genera efectivo libre después de inversiones',
+  'PE Ratio': 'P/E below the sector average suggests undervaluation',
+  'Price/Book': 'P/B below 1.0 suggests buying below book value',
+  'Debt/Equity': 'Low debt-to-equity reduces financial risk',
+  'Current Ratio': 'Healthy liquidity to cover obligations',
+  'ROE': 'Solid return on shareholders’ equity',
+  'Revenue Growth': 'Consistent year-over-year revenue growth',
+  'Earnings Growth': 'Expanding earnings with a growing margin',
+  'Dividend Yield': 'Competitive dividend yield',
+  'vs 52w Range': 'Near the 52-week low = opportunity',
+  'Free Cash Flow': 'Generates free cash flow after investments',
 };
 
 function safe(n: number | null | undefined, fallback = 0): number {
@@ -192,7 +192,7 @@ export default function StockDetailPanel({
     return () => { active = false; };
   }, [symbol]);
 
-  const verdict = ai?.verdict || (recommendation?.action === 'COMPRAR' ? 'BUY' : recommendation?.action === 'VENDER' ? 'SELL' : 'HOLD') || 'HOLD';
+  const verdict = ai?.verdict || (recommendation?.action === 'BUY' ? 'BUY' : recommendation?.action === 'SELL' ? 'SELL' : 'HOLD') || 'HOLD';
   const vc = VERDICT_COLORS[verdict] || VERDICT_COLORS.HOLD;
   const conviction = ai?.conviction || 'MEDIUM';
 
@@ -309,7 +309,7 @@ export default function StockDetailPanel({
               textTransform: 'uppercase', fontFamily: F.mono,
               animation: 'verdictReveal 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
             }}>
-              {verdict === 'BUY' ? 'COMPRAR' : verdict === 'SELL' ? 'VENDER' : 'MANTENER'}
+              {verdict === 'BUY' ? 'BUY' : verdict === 'SELL' ? 'SELL' : 'HOLD'}
             </div>
             <div style={{
               marginTop: S.sm, display: 'inline-flex',
@@ -322,7 +322,7 @@ export default function StockDetailPanel({
                 fontSize: F.sizeXs, fontWeight: 700,
                 color: conviction === 'HIGH' ? C.positive : conviction === 'MEDIUM' ? C.warning : C.textMuted,
               }}>
-                {conviction} Convicción
+                {conviction} Conviction
               </span>
             </div>
           </div>
@@ -386,7 +386,7 @@ export default function StockDetailPanel({
             </span>
           </div>
           <p style={{ margin: 0, color: C.textSecondary, fontSize: F.sizeSm, lineHeight: 1.6 }}>
-            El análisis IA no está disponible temporalmente. Los niveles y configuración de operación se calcularon con datos técnicos.
+            AI analysis is temporarily unavailable. Levels and trade setup were calculated from technical data.
           </p>
         </div>
       ) : ai ? (
@@ -523,14 +523,14 @@ export default function StockDetailPanel({
       {/* ═══ KEY LEVELS ═══ */}
       {!ai && technical && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, background: C.border }}>
-          <LevelColumn title="Soportes" items={[{ price: technical.support, type: 'Technical' }]} color={C.positive} icon="🟢" />
-          <LevelColumn title="Resistencias" items={[{ price: technical.resistance, type: 'Technical' }]} color={C.negative} icon="🔴" />
+          <LevelColumn title="Support" items={[{ price: technical.support, type: 'Technical' }]} color={C.positive} icon="🟢" />
+          <LevelColumn title="Resistance" items={[{ price: technical.resistance, type: 'Technical' }]} color={C.negative} icon="🔴" />
         </div>
       )}
       {ai && (ai.support.length > 0 || ai.resistance.length > 0) && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, background: C.border }}>
-          <LevelColumn title="Soportes" items={ai.support} color={C.positive} icon="🟢" />
-          <LevelColumn title="Resistencias" items={ai.resistance} color={C.negative} icon="🔴" />
+          <LevelColumn title="Support" items={ai.support} color={C.positive} icon="🟢" />
+          <LevelColumn title="Resistance" items={ai.resistance} color={C.negative} icon="🔴" />
         </div>
       )}
 
@@ -612,7 +612,7 @@ export default function StockDetailPanel({
         const visibleFavorable = visiblePrinciples.filter(p => p.isInDiscount).length;
         const pct = Math.round((favorableCount / allPrinciples.length) * 100);
         const gradeColor = favorableCount >= 7 ? C.positive : favorableCount >= 4 ? C.warning : C.negative;
-        const gradeLabel = favorableCount >= 8 ? 'Excelente' : favorableCount >= 6 ? 'Sólido' : favorableCount >= 4 ? 'Mixto' : 'Débil';
+        const gradeLabel = favorableCount >= 8 ? 'Excellent' : favorableCount >= 6 ? 'Solid' : favorableCount >= 4 ? 'Mixed' : 'Weak';
         const gradeLetter = favorableCount >= 8 ? 'A' : favorableCount >= 6 ? 'B' : favorableCount >= 4 ? 'C' : 'D';
 
         return (
@@ -663,7 +663,7 @@ export default function StockDetailPanel({
                   <div style={{
                     fontSize: F.sizeSm, color: C.textSecondary, marginBottom: S.sm, lineHeight: 1.5,
                   }}>
-                    Análisis fundamental de Benjamin Graham — {visibleFavorable} de {allPrinciples.length} criterios favorables
+                    Benjamin Graham fundamental analysis — {visibleFavorable} of {allPrinciples.length} favorable criteria
                   </div>
                   {/* Progress bar */}
                   <div style={{ position: 'relative' }}>
@@ -808,7 +808,7 @@ export default function StockDetailPanel({
                     }}>
                       <span style={{ fontSize: 12 }}>🔒</span>
                       <span style={{ fontSize: F.sizeSm, color: C.accentLight, fontWeight: 700 }}>
-                        {lockedPrinciples.length} principles — Actualizar a Pro
+                        {lockedPrinciples.length} principles — Upgrade to Pro
                       </span>
                     </div>
                   </div>
@@ -851,7 +851,7 @@ export default function StockDetailPanel({
             onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.98)'; }}
             onMouseUp={e => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
           >
-            <>Análisis Completo <span style={{ fontSize: 14 }}>&rarr;</span></>
+            <>Full Analysis <span style={{ fontSize: 14 }}>&rarr;</span></>
           </button>
         )}
         {onAddPortfolio && (
@@ -866,7 +866,7 @@ export default function StockDetailPanel({
             onMouseOut={e => { e.currentTarget.style.background = `${C.accent08}`; e.currentTarget.style.transform = 'translateY(0)'; }}
             onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.98)'; }}
             onMouseUp={e => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
-          >+ Portafolio</button>
+          >+ Portfolio</button>
         )}
         {onAddWatchlist && (
           <button onClick={onAddWatchlist} style={{
@@ -882,7 +882,7 @@ export default function StockDetailPanel({
             onMouseOut={e => { e.currentTarget.style.transform = 'translateY(0)'; if (!inWatchlist) e.currentTarget.style.borderColor = C.border; }}
             onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.98)'; }}
             onMouseUp={e => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
-           >{inWatchlist ? '✓ Lista de seguimiento' : '+ Lista de seguimiento'}</button>
+           >{inWatchlist ? '✓ Watchlist' : '+ Watchlist'}</button>
         )}
         <button
           onClick={() => setShowShareModal(true)}
@@ -898,7 +898,7 @@ export default function StockDetailPanel({
           onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'translateY(0)'; }}
           onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.98)'; }}
           onMouseUp={e => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
-        >📸 Compartir</button>
+        >📸 Share</button>
       </div>
 
       {/* ═══ TIMESTAMP ═══ */}
