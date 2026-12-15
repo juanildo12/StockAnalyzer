@@ -369,18 +369,17 @@ function buildTradePickPost(input: {
   const cashTags = ['$SPY', '$QQQ', '$NVDA', '$SPCX', '$ANT', '$ONDS']
     .filter((tag) => tag !== rawSymbol)
     .join(' ');
-  const contractLabel = contract
-    ? `$${fmt(contract.strike)} ${input.direction === 'CALL' ? 'call' : 'put'} (${shortExpiration(contract.expiration) || 'exp'})`
-    : (input.direction === 'CALL' ? 'call' : 'put');
+  const strikeLabel = contract
+    ? `$${fmt(contract.strike)} ${input.direction === 'CALL' ? 'call' : 'put'}`
+    : `${input.direction === 'CALL' ? 'call' : 'put'}`;
+  const expLabel = shortExpiration(contract?.expiration) || null;
   const lines = [
     `${rawSymbol} ${input.direction === 'CALL' ? 'call' : 'put'} idea`,
-    `${contractLabel} now ~$${fmt(input.entryPremium)}`,
+    `Strike ${strikeLabel}${expLabel ? ` (${expLabel})` : ''}`,
+    `Now ~$${fmt(input.entryPremium)} → target ~$${input.targetPremium != null ? fmt(input.targetPremium) : '-'} / stop ~$${input.stopPremium != null ? fmt(input.stopPremium) : '-'}`,
+    `Risk/reward ${fmt(input.riskReward, 1)}x`,
+    ...(input.emaIdea ? [`Better entry: ${rawSymbol} $${fmt(input.emaIdea.price)} (~$${fmt(input.emaIdea.premium)})`] : []),
     '',
-    `If ${rawSymbol} hits $${fmt(input.target)}: ~$${input.targetPremium != null ? fmt(input.targetPremium) : '-'}`,
-    `If ${rawSymbol} hits $${fmt(input.stop)}: ~$${input.stopPremium != null ? fmt(input.stopPremium) : '-'}`,
-    `Reward: ${fmt(input.riskReward, 1)}x risk`,
-    '',
-    ...(input.emaIdea ? [`Better entry: ${rawSymbol} $${fmt(input.emaIdea.price)} → option ~$${fmt(input.emaIdea.premium)}`, ''] : []),
     'More picks: stock-analyzer-new.vercel.app',
     `Watching: ${cashTags}`,
   ];
