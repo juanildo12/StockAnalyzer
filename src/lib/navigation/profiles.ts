@@ -75,19 +75,19 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       section: 'trading',
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
-        { view: 'trade-journal', label: 'Diario de Trades' },
-        { view: 'near-emas', label: 'Cerca de EMAs', minPlan: 'pro' },
+        { view: 'trade-journal', label: 'Trade Journal' },
+        { view: 'near-emas', label: 'Near EMAs', minPlan: 'pro' },
         { view: 'spy-timing', label: 'SPY 0/3 Timing', minPlan: 'pro' },
         { view: 'algo-alerts', label: 'Algo Alerts' },
-        { view: 'options', label: 'Opciones' },
-        { view: 'options-sim', label: 'Sim. Opciones' },
+        { view: 'options', label: 'Options' },
+        { view: 'options-sim', label: 'Options Sim' },
       ],
     },
     {
       section: 'analysis',
       items: [
         { view: 'ai-coach', label: 'AI Coach' },
-        { view: 'eps-valuation', label: 'Precio vs EPS' },
+        { view: 'eps-valuation', label: 'Price vs EPS' },
       ],
     },
     {
@@ -95,7 +95,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'trading-trainer', label: 'Trainer' },
         { view: 'watchlist', label: 'Watchlist' },
-        { view: 'portfolio', label: 'Portafolio' },
+        { view: 'portfolio', label: 'Portfolio' },
       ],
     },
   ],
@@ -109,14 +109,14 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
         { view: 'market-insights', label: 'Market Insights', minPlan: 'enterprise' },
         { view: 'dashboard', label: 'Dashboard' },
         { view: 'screener', label: 'Screener' },
-        { view: 'catalysts', label: 'Catalizadores' },
+        { view: 'catalysts', label: 'Catalysts' },
       ],
     },
     {
       section: 'trading',
       items: [
         { view: 'trade-picks', label: 'Trade Picks' },
-        { view: 'trade-journal', label: 'Diario de Trades' },
+        { view: 'trade-journal', label: 'Trade Journal' },
         { view: 'near-emas', label: 'Near EMAs', minPlan: 'pro' },
         { view: 'spy-timing', label: 'SPY 0/3 Timing', minPlan: 'pro' },
         { view: 'gamma-screener', label: 'Gamma Screener' },

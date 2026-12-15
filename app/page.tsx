@@ -1369,7 +1369,7 @@ export default function Home() {
                 'trading-trainer': '🎮',
               };
               const mobileItems = [
-                { id: 'analyzer' as AppView, icon: '🏠', label: 'Inicio', minPlan: 0 },
+                { id: 'analyzer' as AppView, icon: '🏠', label: 'Home', minPlan: 0 },
                 ...SECTION_ORDER.flatMap((section) =>
                   (PROFILE_NAV[profile].find((s) => s.section === section)?.items ?? []).map((i) => ({
                     id: i.view as AppView,
