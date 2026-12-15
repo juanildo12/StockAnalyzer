@@ -365,35 +365,24 @@ function buildTradePickPost(input: {
   emaIdea?: { label: string; price: number; premium: number; rr: number } | null;
 }) {
   const contract = input.contract;
-  const optionName = contract
-    ? `$${fmt(contract.strike)} ${input.direction === 'CALL' ? 'call' : 'put'} option, expires ${shortExpiration(contract.expiration) || 'soon'}`
-    : `${input.direction === 'CALL' ? 'call' : 'put'} option`;
   const rawSymbol = `$${input.symbol}`;
   const cashTags = ['$SPY', '$QQQ', '$NVDA', '$SPCX', '$ANT', '$ONDS']
     .filter((tag) => tag !== rawSymbol)
     .join(' ');
-  const directionText = input.direction === 'CALL' ? 'Bullish idea' : 'Bearish idea';
-  const targetMove = input.direction === 'CALL' ? 'goes up to' : 'drops to';
-  const stopMove = input.direction === 'CALL' ? 'falls to' : 'goes up to';
-  const emaLabel = input.emaIdea ? `${input.emaIdea.label.replace('EMA', '')}-day average` : '';
+  const contractLabel = contract
+    ? `$${fmt(contract.strike)} ${input.direction === 'CALL' ? 'call' : 'put'} (${shortExpiration(contract.expiration) || 'exp'})`
+    : (input.direction === 'CALL' ? 'call' : 'put');
   const lines = [
-    `${directionText} on ${rawSymbol}${input.profileLabel ? ` (${input.profileLabel} trade)` : ''}`,
+    `${rawSymbol} ${input.direction === 'CALL' ? 'call' : 'put'} idea`,
+    `${contractLabel} now ~$${fmt(input.entryPremium)}`,
     '',
-    `Option: ${optionName}`,
-    `Current option price: about $${fmt(input.entryPremium)}`,
+    `If ${rawSymbol} hits $${fmt(input.target)}: ~$${input.targetPremium != null ? fmt(input.targetPremium) : '-'}`,
+    `If ${rawSymbol} hits $${fmt(input.stop)}: ~$${input.stopPremium != null ? fmt(input.stopPremium) : '-'}`,
+    `Reward: ${fmt(input.riskReward, 1)}x risk`,
     '',
-    `If ${rawSymbol} ${targetMove} $${fmt(input.target)}: option could be worth about ${input.targetPremium != null ? `$${fmt(input.targetPremium)}` : 'n/a'}`,
-    `If ${rawSymbol} ${stopMove} $${fmt(input.stop)}: option could drop to about ${input.stopPremium != null ? `$${fmt(input.stopPremium)}` : 'n/a'}`,
-    `Possible reward: about ${fmt(input.riskReward, 1)}x the risk`,
-    '',
-    ...(input.emaIdea
-      ? [
-          `Want a better entry? You can place a limit order at $${fmt(input.emaIdea.price)} (near the ${emaLabel}). At that price, the option would be about $${fmt(input.emaIdea.premium)}.`,
-          '',
-        ]
-      : []),
-    'See more trade ideas at stock-analyzer-new.vercel.app',
-    `Also watching: ${cashTags}`,
+    ...(input.emaIdea ? [`Better entry: ${rawSymbol} $${fmt(input.emaIdea.price)} → option ~$${fmt(input.emaIdea.premium)}`, ''] : []),
+    'More picks: stock-analyzer-new.vercel.app',
+    `Watching: ${cashTags}`,
   ];
   return lines.join('\n');
 }
