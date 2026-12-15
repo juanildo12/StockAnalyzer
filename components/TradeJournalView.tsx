@@ -145,7 +145,7 @@ export default function TradeJournalView() {
   const [spots, setSpots] = useState<Record<string, number | null>>({});
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('OPEN');
+  const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'CLOSED' | 'WIN' | 'LOSS'>('OPEN');
   const [modal, setModal] = useState(false);
   const [closeModal, setCloseModal] = useState<Trade | null>(null);
   const [detailTrade, setDetailTrade] = useState<Trade | null>(null);
@@ -475,7 +475,14 @@ export default function TradeJournalView() {
   const openCount = trades.filter((t) => !isClosedTrade(t)).length;
   const openQuoted = trades.filter((t) => !isClosedTrade(t) && tradePnl(t).pnl != null).length;
   const closedMissingExit = trades.filter((t) => isClosedTrade(t) && t.exitPrice == null).length;
-  const visibleTrades = filter === 'ALL' ? trades : trades.filter((t) => (filter === 'CLOSED' ? isClosedTrade(t) : !isClosedTrade(t)));
+  const visibleTrades =
+    filter === 'ALL'
+      ? trades
+      : filter === 'OPEN'
+        ? trades.filter((t) => !isClosedTrade(t))
+        : filter === 'CLOSED'
+          ? trades.filter((t) => isClosedTrade(t))
+          : trades.filter((t) => tradeResult(t) === filter);
 
   if (!session) {
     return <div style={{ padding: 40, textAlign: 'center', color: C.textSecondary }}>Inicia sesión para llevar tu diario de trades.</div>;
@@ -530,8 +537,8 @@ export default function TradeJournalView() {
       {tab === 'trades' && (
         <>
           <div style={{ display: 'flex', gap: 6, marginBottom: S.sm }}>
-            {(['OPEN', 'CLOSED', 'ALL'] as const).map((f) => (
-              <button key={f} onClick={() => setFilter(f)} style={{ padding: '4px 10px', borderRadius: R.full, border: `1px solid ${filter === f ? C.accent : C.border}`, background: filter === f ? C.accent + '18' : 'transparent', color: filter === f ? C.accent : C.textSecondary, fontSize: F.sizeXs, cursor: 'pointer' }}>{f === 'OPEN' ? 'Abiertos' : f === 'CLOSED' ? 'Cerrados' : 'Todos'}</button>
+            {(['OPEN', 'CLOSED', 'ALL', 'WIN', 'LOSS'] as const).map((f) => (
+              <button key={f} onClick={() => setFilter(f)} style={{ padding: '4px 10px', borderRadius: R.full, border: `1px solid ${filter === f ? C.accent : C.border}`, background: filter === f ? C.accent + '18' : 'transparent', color: filter === f ? (f === 'WIN' ? '#22c55e' : f === 'LOSS' ? '#ef4444' : C.accent) : C.textSecondary, fontSize: F.sizeXs, cursor: 'pointer' }}>{f === 'OPEN' ? 'Abiertos' : f === 'CLOSED' ? 'Cerrados' : f === 'WIN' ? 'Ganados' : f === 'LOSS' ? 'Perdidos' : 'Todos'}</button>
             ))}
           </div>
           <div style={{ overflowX: 'auto', border: `1px solid ${C.border}`, borderRadius: R.lg }}>
