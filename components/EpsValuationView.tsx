@@ -47,7 +47,7 @@ export default function EpsValuationView({ initialSymbol = 'AAPL' }: { initialSy
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: 'min(1360px, 100%)', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+    <div style={{ padding: '24px', maxWidth: 'min(1520px, 100%)', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: S.lg }}>
         <h1 style={{
           margin: 0,
