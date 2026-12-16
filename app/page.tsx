@@ -2249,7 +2249,7 @@ export default function Home() {
       )}
 
       {view === 'algo-alerts' && (
-        <div style={{ padding: '24px', maxWidth: 1100, margin: '0 auto', width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+        <div style={{ padding: isMobile ? '12px' : '16px 20px', maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
           <AlgoAlertsPanel onSelectStock={(sym) => { setSymbol(sym); setView('analyzer'); }} />
         </div>
       )}
@@ -2267,7 +2267,7 @@ export default function Home() {
       )}
 
       {view === 'options-sim' && (
-        <div style={{ padding: '24px', maxWidth: 1080, margin: '0 auto', width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+        <div style={{ padding: isMobile ? '12px' : '16px 20px', maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
           <OptionsStrategySimulator initialSymbol={symbol || 'SPY'} profile={profile} />
         </div>
       )}
