@@ -1406,7 +1406,7 @@ export default function Home() {
           </div>
         )}
 
-      <div key={view} style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: isMobile ? '12px' : '16px 20px', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+      <div key={view} style={{ width: '100%', padding: isMobile ? '12px' : '16px 24px', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
         {view === 'analyzer' ? (
           <>
             {/* ═══ LANDING HERO (when no stock selected) ═══ */}
