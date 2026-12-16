@@ -10,7 +10,7 @@ import FreeQuotaModal from '@/components/FreeQuotaModal';
 
 export const metadata: Metadata = {
   title: 'Prospector — AI Stock Analysis',
-  description: 'Herramientas educativas de análisis de acciones con IA, screeners y simuladores.',
+  description: 'Educational stock analysis tools with AI, screeners, and simulators.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -262,7 +262,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

@@ -1,10 +1,10 @@
 import { colors as C, font as F, radius as R } from '@/src/utils/webTheme';
 
 const links = [
-  { href: '/terms', label: 'Términos' },
-  { href: '/privacy', label: 'Privacidad' },
-  { href: '/refund', label: 'Reembolsos' },
-  { href: '/contact', label: 'Contacto' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/refund', label: 'Refunds' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export default function SiteFooter() {
@@ -27,9 +27,9 @@ export default function SiteFooter() {
         gap: '10px 20px',
       }}>
         <span style={{ fontSize: F.sizeSm, lineHeight: 1.6 }}>
-          Prospector es una herramienta educativa; no ofrece consejos de inversión ni garantiza resultados.
+          Prospector is an educational tool; it does not provide investment advice and does not guarantee results.
         </span>
-        <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }} aria-label="Enlaces legales">
+        <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }} aria-label="Legal links">
           {links.map((link) => (
             <a key={link.href} href={link.href} style={{
               color: C.textSecondary,

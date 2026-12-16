@@ -473,7 +473,7 @@ export default function StockDetailPanel({
         <div style={{ display: 'flex', alignItems: 'center', gap: S.sm, marginBottom: S.md }}>
           <span style={{ fontSize: '14px' }}>🎯</span>
           <span style={{ fontSize: F.sizeXs, fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Configuración de Operación
+            Trade setup
           </span>
         </div>
         <div style={{
