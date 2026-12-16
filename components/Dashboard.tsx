@@ -217,12 +217,12 @@ export default function Dashboard({
 
   if (error) {
     return (
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '40px 20px', background: C.bg, minHeight: '100vh' }}>
+      <div style={{ width: '100%', padding: '40px 24px', background: C.bg, minHeight: '100vh', boxSizing: 'border-box' }}>
         <div style={{ textAlign: 'center', padding: '40px', color: C.negative, background: C.negativeBg, borderRadius: R.lg, border: `1px solid ${C.negativeBorder}` }}>
           <div style={{ fontSize: '28px', marginBottom: '8px' }}>&#9888;</div>
           <div style={{ fontSize: F.sizeMd, fontWeight: 500 }}>{error}</div>
           <Button variant="secondary" size="sm" onClick={() => { setError(null); window.location.reload(); }} style={{ marginTop: 16 }}>
-            Reintentar
+            Retry
           </Button>
         </div>
       </div>
@@ -230,8 +230,8 @@ export default function Dashboard({
   }
 
   return (
-    <div style={{ background: C.bg, minHeight: '100vh' }}>
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: `${S.xl} ${S.lg}` }}>
+    <div style={{ background: C.bg, minHeight: '100vh', width: '100%' }}>
+      <div style={{ width: '100%', padding: `${S.xl} ${S.xl}`, boxSizing: 'border-box' }}>
         <DashboardHeader
           searchQuery={searchQuery}
           onSearchChange={handleSearch}
@@ -256,7 +256,7 @@ export default function Dashboard({
               onMouseEnter={e => { e.currentTarget.style.color = C.accent; e.currentTarget.style.transform = 'translateX(-2px)'; }}
               onMouseLeave={e => { e.currentTarget.style.color = C.accentLight; e.currentTarget.style.transform = 'translateX(0)'; }}
             >
-              &#8592; Volver al panel
+              &#8592; Back to panel
             </button>
             <StockDetailPanel
               symbol={detailData.symbol}
