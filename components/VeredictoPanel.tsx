@@ -365,7 +365,7 @@ export default function VeredictoPanel({ symbol, detailData, summary, quote, tec
   const buyLow = summary?.buyZoneLow ?? price * 0.9;
   const buyHigh = summary?.buyZoneHigh ?? price * 0.97;
 
-  // Same computation chain as StockDetailPanel Configuración de Operación
+  // Same computation chain as StockDetailPanel trade setup
   const p = price || 0;
   const aiEntry = ai?.entry?.ideal || 0;
   const aiStop = ai?.entry?.stopLoss || 0;

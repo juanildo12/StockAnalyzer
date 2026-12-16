@@ -1200,7 +1200,7 @@ export default function Home() {
   if (!profile) {
     return (
       <div style={{ minHeight: '100vh', background: C.bg, color: C.textSecondary, fontFamily: F.family }}>
-        <div style={{ maxWidth: 'min(1680px, calc(100vw - 48px))', margin: '0 auto', padding: '24px' }}>
+        <div style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: '24px' }}>
           <LandingHero
             symbol={symbol}
             onSymbolChange={(s) => { setSymbol(s); setShowSuggestions(true); fetchSuggestions(s); }}
@@ -1406,7 +1406,7 @@ export default function Home() {
           </div>
         )}
 
-      <div key={view} style={{ maxWidth: 'min(1680px, calc(100vw - 48px))', margin: '0 auto', padding: isMobile ? '12px' : '20px', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+      <div key={view} style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: isMobile ? '12px' : '16px 20px', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
         {view === 'analyzer' ? (
           <>
             {/* ═══ LANDING HERO (when no stock selected) ═══ */}
@@ -2126,7 +2126,7 @@ export default function Home() {
       {hasMounted && (<>
       {/* Vista de Informe - Nuevo Formato Detallado */}
       <div style={{ display: view === 'informe' ? 'block' : 'none' }}>
-      <div style={{ width: '100%', maxWidth: isMobile ? '100%' : '1200px', margin: '0 auto', padding: isMobile ? '12px' : '20px', boxSizing: 'border-box', animation: view === 'informe' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
+      <div style={{ width: '100%', maxWidth: isMobile ? '100%' : '1200px', margin: '0 auto', padding: isMobile ? '12px' : '16px 20px', boxSizing: 'border-box', animation: view === 'informe' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
           {data?.informeDetail ? (
             <RenderInforme informe={data.informeDetail} data={data} />
           ) : data ? (
@@ -2154,7 +2154,7 @@ export default function Home() {
       {/* Vista de Risk Report */}
       <div style={{ display: view === 'risk-report' ? 'block' : 'none' }}>
         {data ? <RiskReport data={data} symbol={symbol} /> : (
-          <div style={{ maxWidth: 'min(1680px, calc(100vw - 48px))', margin: '0 auto', padding: '20px', textAlign: 'center', animation: view === 'risk-report' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
+          <div style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: '20px', textAlign: 'center', animation: view === 'risk-report' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
             <div style={{ background: C.bgCard, borderRadius: '16px', padding: '80px 32px', border: `1px solid ${C.border}` }}>
               <p style={{ fontSize: '48px', margin: '0 0 16px' }}>📊</p>
               <p style={{ color: C.textPrimary, fontSize: F.sizeXl, marginBottom: '8px' }}>No Risk Report</p>
@@ -3142,7 +3142,7 @@ function OptionsView({ initialSymbol, onSymbolChange, currentSymbol, onAnalyzeIn
   const formatIV = (iv: number) => (iv * 100).toFixed(1) + '%';
 
   return (
-    <div style={{ maxWidth: 'min(1680px, calc(100vw - 48px))', margin: '0 auto', padding: '20px' }}>
+    <div style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: '20px' }}>
       <div style={{ textAlign: 'center', marginBottom: '24px' }}>
         <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>🎯 Estrategias de Opciones</h2>
         <p style={{ color: C.textMuted, margin: 0, fontSize: F.sizeBase }}>Analiza estrategias de opciones y encuentra acciones ideales para operar</p>
@@ -4371,7 +4371,7 @@ function RiskReport({ data, symbol }: { data: ApiResponse; symbol: string }) {
   ].join('\n');
 
   return (
-    <div style={{ maxWidth: 'min(1680px, calc(100vw - 48px))', margin: '0 auto', padding: '20px' }}>
+    <div style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button onClick={() => setPage(1)} style={{ padding: '8px 20px', borderRadius: R.md, border: `1px solid ${C.border}`, background: page === 1 ? C.positive : 'transparent', color: C.textSecondary, cursor: 'pointer', fontWeight: '500', fontSize: F.sizeMd }}>Page 1 · Overview</button>

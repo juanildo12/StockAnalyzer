@@ -88,7 +88,7 @@ export default function RefundPage() {
         </section>
 
         <div style={s.note}>
-          Prospector es una herramienta educativa. Consulta los <a href="/terms" style={s.link}>Términos de Uso</a> antes de contratar cualquier plan.
+          Prospector is an educational tool. Review the <a href="/terms" style={s.link}>Terms of Use</a> before subscribing to any plan.
         </div>
       </div>
     </main>
