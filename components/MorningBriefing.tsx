@@ -290,20 +290,20 @@ function ResearchCard({ pick, rank, onSelect, isPro }: { pick: BriefingPick; ran
                 paddingTop: S.md, marginTop: S.sm,
               }}>
                 {/* Full Levels */}
-                <SectionTitle>Niveles Clave</SectionTitle>
+                <SectionTitle>Key levels</SectionTitle>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.xs, marginBottom: S.lg }}>
-                  <LevelRow label="Entrada" value={fmtPrice(pick.levels.entry)} color={C.accentLight} />
-                  <LevelRow label="Resistencia" value={fmtPrice(pick.levels.resistance)} color={C.warning} />
-                  <LevelRow label="Soporte" value={fmtPrice(pick.levels.support)} color={C.info} />
+                  <LevelRow label="Entry" value={fmtPrice(pick.levels.entry)} color={C.accentLight} />
+                  <LevelRow label="Resistance" value={fmtPrice(pick.levels.resistance)} color={C.warning} />
+                  <LevelRow label="Support" value={fmtPrice(pick.levels.support)} color={C.info} />
                   <LevelRow label="Target 1" value={fmtPrice(pick.levels.target1)} color={C.positive} />
                   <LevelRow label="Target 2" value={fmtPrice(pick.levels.target2)} color={C.positive} />
-                  <LevelRow label="Stop Loss" value={fmtPrice(pick.levels.stopLoss)} color={C.negative} />
-                  <LevelRow label="R/R Ratio" value={`${pick.levels.riskReward.toFixed(1)}:1`} color={pick.levels.riskReward >= 2 ? C.positive : C.warning} />
-                  <LevelRow label="Market Cap" value={fmtMarketCap(pick.marketCap)} color={C.textSecondary} />
+                  <LevelRow label="Stop loss" value={fmtPrice(pick.levels.stopLoss)} color={C.negative} />
+                  <LevelRow label="R/R" value={`${pick.levels.riskReward.toFixed(1)}:1`} color={pick.levels.riskReward >= 2 ? C.positive : C.warning} />
+                  <LevelRow label="Market cap" value={fmtMarketCap(pick.marketCap)} color={C.textSecondary} />
                 </div>
 
                 {/* Technicals */}
-                <SectionTitle>Técnicos</SectionTitle>
+                <SectionTitle>Technicals</SectionTitle>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.xs, marginBottom: S.lg }}>
                   <LevelRow label="RSI" value={pick.technicals.rsi !== null ? `${pick.technicals.rsi}` : 'N/A'} color={pick.technicals.rsi !== null && pick.technicals.rsi > 70 ? C.negative : C.textPrimary} />
                   <LevelRow label="SMA 50" value={pick.technicals.sma50 !== null ? fmtPrice(pick.technicals.sma50) : 'N/A'} color={C.textSecondary} />
@@ -507,9 +507,9 @@ export default function MorningBriefing({ onSelectStock, userPlan = 'free' }: Mo
       setData(json);
     } catch (err: any) {
       if (err.name === 'AbortError') {
-        setError('El briefing está tardando demasiado. Intenta de nuevo.');
+        setError('The briefing is taking too long. Please try again.');
       } else {
-        setError(err.message || 'Error desconocido');
+        setError(err.message || 'Unknown error');
       }
     } finally {
       setLoading(false);
