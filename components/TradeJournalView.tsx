@@ -489,7 +489,7 @@ export default function TradeJournalView() {
   }
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: S.lg }}>
+    <div style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: S.lg, boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.lg, flexWrap: 'wrap', gap: S.sm }}>
         <div>
           <h1 style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 800, color: C.textPrimary }}>Diario de Trades</h1>
