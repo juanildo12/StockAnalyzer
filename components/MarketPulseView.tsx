@@ -308,7 +308,7 @@ export default function MarketPulseView() {
   const main = head?.probabilities.find((p) => p.horizon === Math.max(...horizons));
 
   return (
-    <div style={{ maxWidth: 1080, margin: '0 auto', padding: '4px 0 40px' }}>
+    <div style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: '4px 0 40px', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: S.md, flexWrap: 'wrap', marginBottom: S.lg }}>
         <div style={{ flex: '1 1 320px' }}>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: C.textPrimary, margin: 0 }}>Market Pulse</h1>
