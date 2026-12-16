@@ -1200,7 +1200,7 @@ export default function Home() {
   if (!profile) {
     return (
       <div style={{ minHeight: '100vh', background: C.bg, color: C.textSecondary, fontFamily: F.family }}>
-        <div style={{ maxWidth: 'min(1920px, calc(100vw - 32px))', margin: '0 auto', padding: '24px' }}>
+        <div style={{ width: '100%', padding: isMobile ? '12px' : '24px' }}>
           <LandingHero
             symbol={symbol}
             onSymbolChange={(s) => { setSymbol(s); setShowSuggestions(true); fetchSuggestions(s); }}
@@ -2126,7 +2126,7 @@ export default function Home() {
       {hasMounted && (<>
       {/* Vista de Informe - Nuevo Formato Detallado */}
       <div style={{ display: view === 'informe' ? 'block' : 'none' }}>
-      <div style={{ width: '100%', maxWidth: isMobile ? '100%' : '1200px', margin: '0 auto', padding: isMobile ? '12px' : '16px 20px', boxSizing: 'border-box', animation: view === 'informe' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
+      <div style={{ width: '100%', padding: isMobile ? '12px' : '16px 24px', boxSizing: 'border-box', animation: view === 'informe' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
           {data?.informeDetail ? (
             <RenderInforme informe={data.informeDetail} data={data} />
           ) : data ? (
