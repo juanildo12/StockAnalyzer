@@ -1200,7 +1200,7 @@ export default function Home() {
   if (!profile) {
     return (
       <div style={{ minHeight: '100vh', background: C.bg, color: C.textSecondary, fontFamily: F.family }}>
-        <div style={{ maxWidth: 'min(1520px, 100%)', width: '100%', margin: '0 auto', padding: isMobile ? '12px' : '24px', boxSizing: 'border-box' }}>
+        <div style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: isMobile ? '12px' : '24px', boxSizing: 'border-box' }}>
           <LandingHero
             symbol={symbol}
             onSymbolChange={(s) => { setSymbol(s); setShowSuggestions(true); fetchSuggestions(s); }}
@@ -1406,7 +1406,7 @@ export default function Home() {
           </div>
         )}
 
-      <div key={view} style={{ maxWidth: 'min(1520px, 100%)', width: '100%', margin: '0 auto', padding: isMobile ? '12px' : '16px 24px', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards', boxSizing: 'border-box' }}>
+      <div key={view} style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: isMobile ? '12px' : '16px 24px', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards', boxSizing: 'border-box' }}>
         {view === 'analyzer' ? (
           <>
             {/* ═══ LANDING HERO (when no stock selected) ═══ */}
@@ -2126,7 +2126,7 @@ export default function Home() {
       {hasMounted && (<>
       {/* Vista de Informe - Nuevo Formato Detallado */}
       <div style={{ display: view === 'informe' ? 'block' : 'none' }}>
-      <div style={{ maxWidth: 'min(1520px, 100%)', width: '100%', margin: '0 auto', padding: isMobile ? '12px' : '16px 24px', boxSizing: 'border-box', animation: view === 'informe' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
+      <div style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: isMobile ? '12px' : '16px 24px', boxSizing: 'border-box', animation: view === 'informe' ? 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none' }}>
           {data?.informeDetail ? (
             <RenderInforme informe={data.informeDetail} data={data} />
           ) : data ? (

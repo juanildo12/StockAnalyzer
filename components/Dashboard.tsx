@@ -217,7 +217,7 @@ export default function Dashboard({
 
   if (error) {
     return (
-      <div style={{ maxWidth: 'min(1520px, 100%)', width: '100%', margin: '0 auto', padding: '40px 24px', background: C.bg, minHeight: '100vh', boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: '40px 24px', background: C.bg, minHeight: '100vh', boxSizing: 'border-box' }}>
         <div style={{ textAlign: 'center', padding: '40px', color: C.negative, background: C.negativeBg, borderRadius: R.lg, border: `1px solid ${C.negativeBorder}` }}>
           <div style={{ fontSize: '28px', marginBottom: '8px' }}>&#9888;</div>
           <div style={{ fontSize: F.sizeMd, fontWeight: 500 }}>{error}</div>
@@ -231,7 +231,7 @@ export default function Dashboard({
 
   return (
     <div style={{ background: C.bg, minHeight: '100vh', width: '100%' }}>
-      <div style={{ maxWidth: 'min(1520px, 100%)', width: '100%', margin: '0 auto', padding: `${S.xl} ${S.xl}`, boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 'min(1360px, 100%)', width: '100%', margin: '0 auto', padding: `${S.xl} ${S.xl}`, boxSizing: 'border-box' }}>
         <DashboardHeader
           searchQuery={searchQuery}
           onSearchChange={handleSearch}
