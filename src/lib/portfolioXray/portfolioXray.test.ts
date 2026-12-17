@@ -126,4 +126,16 @@ describe('portfolio xray — análisis', () => {
     expect(result.positions).toHaveLength(0);
     expect(result.warnings.join(' ')).toContain('NOPE');
   });
+
+  it('añade ideas de valor excluyendo posiciones actuales', () => {
+    const result = analyzePortfolioXray([{ symbol: 'JPM', shares: 5 }], {
+      ...baseOptions,
+      valueCandidates: [
+        { symbol: 'JPM', name: 'JPMorgan', sector: 'Financial Services', price: 200, marketCap: 5e11, trailingPe: 10 },
+        { symbol: 'BAC', name: 'Bank of America', sector: 'Financial Services', price: 40, marketCap: 3e11, trailingPe: 8, priceToBook: 0.9, dividendYield: 0.03 },
+      ],
+    });
+    expect(result.valueIdeas.map((idea) => idea.symbol)).toEqual(['BAC']);
+    expect(result.beginnerGuide.map((step) => step.title).join(' ')).toContain('value ideas below');
+  });
 });

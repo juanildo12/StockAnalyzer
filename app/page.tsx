@@ -1816,7 +1816,11 @@ export default function Home() {
             }));
           return (
             <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
-              <PortfolioXrayView positions={xrayPositions} onGoToPortfolio={() => setView('portfolio')} />
+              <PortfolioXrayView
+                positions={xrayPositions}
+                onGoToPortfolio={() => setView('portfolio')}
+                onAnalyzeSymbol={(sym) => { searchStock(sym); setView('analyzer'); }}
+              />
             </div>
           );
         })()

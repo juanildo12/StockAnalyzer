@@ -63,6 +63,28 @@ export interface XrayGuideStep {
   detail: string;
 }
 
+export interface XrayValueIdeaMetrics {
+  peRatio: number | null;
+  priceToBook: number | null;
+  dividendYieldPct: number | null;
+  roePct: number | null;
+  fcfYieldPct: number | null;
+  discountFromHighPct: number | null;
+  debtToEquity: number | null;
+}
+
+export interface XrayValueIdea {
+  symbol: string;
+  name: string;
+  sector: string;
+  theme: string;
+  score: number;
+  verdict: 'strong' | 'consider' | 'watch';
+  reasons: string[];
+  caveats: string[];
+  metrics: XrayValueIdeaMetrics;
+}
+
 export type XrayRiskLevel = 'low' | 'moderate' | 'elevated' | 'high' | 'critical';
 
 export interface XrayAnalysis {
@@ -74,6 +96,7 @@ export interface XrayAnalysis {
   hiddenRisks: XrayHiddenRisk[];
   comparisons: XrayComparison[];
   beginnerGuide: XrayGuideStep[];
+  valueIdeas: XrayValueIdea[];
   warnings: string[];
   generatedAt: string;
   benchmark: string;

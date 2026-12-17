@@ -1,4 +1,5 @@
 import { buildThemeClusters, inferTheme, portfolioInputsFromExistingPortfolio, type ThemeRule } from './themes';
+import { buildValueIdeas, type XrayValueCandidate } from './valueIdeas';
 import type {
   XrayAnalysis,
   XrayComparison,
@@ -9,6 +10,7 @@ import type {
   XrayPositionInput,
   XrayRiskBreakdown,
   XrayRiskLevel,
+  XrayValueIdea,
 } from './types';
 
 export interface XrayEnrichment {
@@ -29,6 +31,7 @@ export interface XrayCompareOptions {
   historiesBySymbol: Record<string, XrayHistoryPoint[]>;
   weightsBySymbol: Record<string, number>;
   enrichmentBySymbol?: Record<string, XrayEnrichment>;
+  valueCandidates?: XrayValueCandidate[];
   rules?: ThemeRule[];
   generatedAt?: string;
   periods?: Array<{ period: string; label: string; days: number | null }>;
@@ -313,7 +316,7 @@ export function buildHiddenRisks(
   });
 }
 
-export function buildBeginnerGuide(analysis: Pick<XrayAnalysis, 'riskScore' | 'positions' | 'themes'>): XrayGuideStep[] {
+export function buildBeginnerGuide(analysis: Pick<XrayAnalysis, 'riskScore' | 'positions' | 'themes'> & { valueIdeas?: XrayValueIdea[] }): XrayGuideStep[] {
   if (analysis.positions.length === 0) {
     return [
       { title: 'Start with a goal and a time horizon', detail: 'Define when you will need the money and how much volatility you can tolerate before choosing any ticker.' },
@@ -344,6 +347,12 @@ export function buildBeginnerGuide(analysis: Pick<XrayAnalysis, 'riskScore' | 'p
     title: 'Write an exit and rebalance rule',
     detail: 'Decide in advance when a position becomes too large and what you will do. Rules are easier to follow than emotions.',
   });
+  if (analysis.valueIdeas?.length) {
+    steps.push({
+      title: 'Research the value ideas below, do not buy the list',
+      detail: 'They are screened for valuation and portfolio fit from live fundamental data. Check each business, catalysts and risks before deciding.',
+    });
+  }
   return steps;
 }
 
@@ -396,7 +405,15 @@ export function analyzePortfolioXray(
   const hiddenRisks = buildHiddenRisks(positions, themes, risk, options);
   const periods = options.periods || DEFAULT_COMPARE_PERIODS;
   const comparisons = periods.map((p) => comparisonForPeriod(options, weightsBySymbol, p));
-  const beginnerGuide = buildBeginnerGuide({ riskScore: risk.score, positions, themes });
+  const sectorWeights: Record<string, number> = {};
+  for (const p of positions) sectorWeights[p.sector] = (sectorWeights[p.sector] || 0) + p.weightPct;
+  const dominantThemes = themes.filter((t) => t.weightPct >= 30).slice(0, 3).map((t) => t.theme);
+  const valueIdeas = buildValueIdeas(options.valueCandidates || [], {
+    heldSymbols: positions.map((p) => p.symbol),
+    sectorWeights,
+    dominantThemes,
+  });
+  const beginnerGuide = buildBeginnerGuide({ riskScore: risk.score, positions, themes, valueIdeas });
 
   return {
     riskScore: risk.score,
@@ -407,6 +424,7 @@ export function analyzePortfolioXray(
     hiddenRisks,
     comparisons,
     beginnerGuide,
+    valueIdeas,
     warnings,
     generatedAt: options.generatedAt || new Date().toISOString(),
     benchmark: options.benchmark,

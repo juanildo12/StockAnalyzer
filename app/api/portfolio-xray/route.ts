@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { getPortfolio } from '@/src/lib/db/portfolio';
 import { analyzePortfolioXray, type XrayEnrichment, type XrayHistoryPoint } from '@/src/lib/portfolioXray/analysis';
+import { VALUE_IDEA_UNIVERSE, type XrayValueCandidate } from '@/src/lib/portfolioXray/valueIdeas';
 import { getStockQuote } from '@/src/services/yahooFinance';
 import { cacheGet, cacheSet, CACHE_TTL } from '@/src/lib/cache';
 
@@ -14,6 +15,7 @@ export const maxDuration = 60;
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey', 'ripHistorical'] });
 const BENCHMARK = 'SPY';
 const SYMBOL_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+const VALUE_CANDIDATES_CACHE_KEY = 'portfolio-xray:value-candidates:v1';
 
 const bodySchema = z.object({
   positions: z.array(z.object({
@@ -47,6 +49,49 @@ async function fetchHistory(symbol: string): Promise<XrayHistoryPoint[]> {
     .map((q: any) => ({ date: q.date instanceof Date ? q.date.toISOString().slice(0, 10) : String(q.date || '').slice(0, 10), close: Number(q.close) }))
     .filter((p: XrayHistoryPoint) => /^\d{4}-\d{2}-\d{2}$/.test(p.date) && Number.isFinite(p.close) && p.close > 0)
     .sort((a: XrayHistoryPoint, b: XrayHistoryPoint) => a.date.localeCompare(b.date));
+}
+
+function asNumber(value: any): number | null {
+  if (value === null || value === undefined) return null;
+  const raw = typeof value === 'object' && 'raw' in value ? (value as any).raw : value;
+  const number = Number(raw);
+  return Number.isFinite(number) ? number : null;
+}
+
+async function fetchValueCandidates(force: boolean): Promise<XrayValueCandidate[]> {
+  if (!force) {
+    const cached = await cacheGet<XrayValueCandidate[]>(VALUE_CANDIDATES_CACHE_KEY);
+    if (cached?.length) return cached;
+  }
+  const results = await mapLimit(VALUE_IDEA_UNIVERSE, 5, async (symbol): Promise<XrayValueCandidate | null> => {
+    try {
+      const data: any = await yf.quoteSummary(symbol, {
+        modules: ['price', 'summaryDetail', 'defaultKeyStatistics', 'financialData', 'assetProfile'],
+      });
+      const price = asNumber(data?.price?.regularMarketPrice);
+      if (price === null || price <= 0) return null;
+      return {
+        symbol,
+        name: data?.price?.longName || data?.price?.shortName || symbol,
+        sector: data?.assetProfile?.sector || 'Unknown',
+        industry: data?.assetProfile?.industry || 'Unknown',
+        price,
+        marketCap: asNumber(data?.price?.marketCap) || 0,
+        trailingPe: asNumber(data?.summaryDetail?.trailingPE),
+        priceToBook: asNumber(data?.defaultKeyStatistics?.priceToBook),
+        dividendYield: asNumber(data?.summaryDetail?.dividendYield),
+        returnOnEquity: asNumber(data?.financialData?.returnOnEquity),
+        debtToEquity: asNumber(data?.financialData?.debtToEquity),
+        freeCashflow: asNumber(data?.financialData?.freeCashflow),
+        fiftyTwoWeekHigh: asNumber(data?.summaryDetail?.fiftyTwoWeekHigh),
+      };
+    } catch {
+      return null;
+    }
+  });
+  const candidates = results.filter((candidate): candidate is XrayValueCandidate => candidate !== null);
+  if (candidates.length) await cacheSet(VALUE_CANDIDATES_CACHE_KEY, candidates, CACHE_TTL.FUNDAMENTALS).catch(() => {});
+  return candidates;
 }
 
 function alignToBenchmark(histories: Record<string, XrayHistoryPoint[]>, benchmark: XrayHistoryPoint[]): Record<string, XrayHistoryPoint[]> {
@@ -110,6 +155,7 @@ export async function POST(req: NextRequest) {
     if (cached) return NextResponse.json(cached);
   }
 
+  const valueCandidatesPromise = fetchValueCandidates(!!parsed.data.force).catch(() => [] as XrayValueCandidate[]);
   const quotes: Record<string, XrayEnrichment> = {};
   const quoteErrors: string[] = [];
   await mapLimit(symbols, 5, async (symbol) => {
@@ -151,12 +197,14 @@ export async function POST(req: NextRequest) {
   const pricesBySymbol: Record<string, number> = {};
   for (const [symbol, info] of Object.entries(quotes)) pricesBySymbol[symbol] = info.price;
 
+  const valueCandidates = await valueCandidatesPromise;
   const analysis = analyzePortfolioXray(positions, {
     benchmark: BENCHMARK,
     pricesBySymbol,
     historiesBySymbol: aligned,
     weightsBySymbol: {},
     enrichmentBySymbol: quotes,
+    valueCandidates,
   });
 
   const response = {
@@ -167,6 +215,7 @@ export async function POST(req: NextRequest) {
       benchmark: BENCHMARK,
       source: 'Yahoo Finance',
       quoteErrors,
+      valueCandidates: valueCandidates.length,
       historyCoverage: Object.fromEntries(allSymbols.map((s) => [s, (histories[s] || []).length])),
       cached: false,
     },

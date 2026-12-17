@@ -7,6 +7,7 @@ import type { XrayAnalysis, XrayComparison, XrayPositionInput } from '@/src/lib/
 interface Props {
   positions: XrayPositionInput[];
   onGoToPortfolio: () => void;
+  onAnalyzeSymbol?: (symbol: string) => void;
 }
 
 const RISK_COLORS: Record<string, string> = {
@@ -168,7 +169,7 @@ function ComparisonChart({ comparison, benchmark, visible }: { comparison: XrayC
   );
 }
 
-export default function PortfolioXrayView({ positions, onGoToPortfolio }: Props) {
+export default function PortfolioXrayView({ positions, onGoToPortfolio, onAnalyzeSymbol }: Props) {
   const [data, setData] = useState<XrayAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -355,6 +356,48 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio }: Props)
                     <div><div style={{ color: C.textPrimary, fontSize: F.sizeSm, fontWeight: 700 }}>{step.title}</div><div style={{ color: C.textSecondary, fontSize: F.sizeXs, lineHeight: 1.5 }}>{step.detail}</div></div>
                   </div>
                 ))}
+              </div>
+              <div style={{ marginTop: S.md, paddingTop: S.md, borderTop: `1px solid ${C.border}` }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: S.sm, flexWrap: 'wrap' }}>
+                  <div style={{ color: C.textPrimary, fontSize: F.sizeSm, fontWeight: 700 }}>Value ideas to research</div>
+                  <div style={{ color: C.textMuted, fontSize: 9 }}>live fundamentals · not a buy list</div>
+                </div>
+                {data.valueIdeas?.length ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: S.sm, marginTop: S.sm }}>
+                    {data.valueIdeas.map((idea) => {
+                      const ideaColor = idea.verdict === 'strong' ? C.positive : idea.verdict === 'consider' ? C.info : C.warning;
+                      return (
+                        <div key={idea.symbol} style={{ padding: S.sm, borderRadius: R.sm, background: C.bgElevated, borderLeft: `3px solid ${ideaColor}` }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: S.sm }}>
+                            <div>
+                              {onAnalyzeSymbol ? (
+                                <button onClick={() => onAnalyzeSymbol(idea.symbol)} style={{ padding: 0, border: 'none', background: 'transparent', color: C.textPrimary, fontFamily: F.mono, fontSize: F.sizeSm, fontWeight: 800, cursor: 'pointer' }}>{idea.symbol} ↗</button>
+                              ) : (
+                                <span style={{ color: C.textPrimary, fontFamily: F.mono, fontSize: F.sizeSm, fontWeight: 800 }}>{idea.symbol}</span>
+                              )}
+                              <span style={{ color: C.textMuted, marginLeft: 6, fontSize: 9 }}>{idea.sector} · {idea.theme}</span>
+                            </div>
+                            <span style={{ color: ideaColor, fontSize: 10, fontWeight: 800, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{idea.score} {idea.verdict}</span>
+                          </div>
+                          <div style={{ color: C.textSecondary, fontSize: F.sizeXs, lineHeight: 1.5, marginTop: 4 }}>{idea.reasons.slice(0, 3).join(' · ')}</div>
+                          <div style={{ color: C.textMuted, fontSize: 9, marginTop: 4 }}>
+                            {[
+                              idea.metrics.peRatio !== null ? `P/E ${idea.metrics.peRatio}` : null,
+                              idea.metrics.priceToBook !== null ? `P/B ${idea.metrics.priceToBook}` : null,
+                              idea.metrics.dividendYieldPct !== null ? `Div ${idea.metrics.dividendYieldPct}%` : null,
+                              idea.metrics.fcfYieldPct !== null ? `FCF ${idea.metrics.fcfYieldPct}%` : null,
+                            ].filter(Boolean).join(' · ')}
+                          </div>
+                          {idea.caveats.length > 0 && <div style={{ color: C.warning, fontSize: 9, marginTop: 4 }}>Check: {idea.caveats.slice(0, 2).join(' · ')}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div style={{ color: C.textMuted, fontSize: F.sizeXs, lineHeight: 1.5, marginTop: S.sm }}>
+                    No reliable value candidate passed the current valuation and data-quality filters.
+                  </div>
+                )}
               </div>
             </div>
           </div>
