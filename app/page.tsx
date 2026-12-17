@@ -553,6 +553,7 @@ export default function Home() {
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [showProfilePicker, setShowProfilePicker] = useState(false);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingItem, setEditingItem] = useState<PortfolioItem | null>(null);
@@ -584,6 +585,27 @@ export default function Home() {
   const [hasMounted, setHasMounted] = useState(false);
 
   const { data: session, status } = useSession();
+
+  const [portfolioSectors, setPortfolioSectors] = useState<Record<string, { sector: string; industry: string; name: string }>>({});
+  useEffect(() => {
+    if (!session?.user?.email || portfolio.length === 0) return;
+    const symbols = Array.from(new Set(portfolio.map((p) => p.symbol.toUpperCase()))).slice(0, 60);
+    const missing = symbols.filter((sym) => !portfolioSectors[sym]);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    fetch('/api/portfolio/sectors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symbols }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled || !json?.sectors) return;
+        setPortfolioSectors((prev) => ({ ...prev, ...json.sectors }));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [session?.user?.email, portfolio.map((p) => p.symbol).join(','), Object.keys(portfolioSectors).length]);
 
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'signup' | 'login' | 'reset'>('signup');
@@ -1658,26 +1680,77 @@ export default function Home() {
                   </button>
                 </div>
 
-                {portfolio.length > 0 && (
-                  <div style={{ background: C.bgCard, borderRadius: R.xl, padding: '24px', marginBottom: '20px', border: `1px solid ${C.border}`, boxShadow: shadow.card }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px', textAlign: 'center' }}>
-                      <div>
-                        <p style={{ margin: '0 0 6px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 500, letterSpacing: '0.02em' }}>Total Invertido</p>
-                        <p style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 700, color: C.textPrimary, fontFamily: F.mono, letterSpacing: '-0.02em' }}>${portfolioSummary.totalInvested.toFixed(2)}</p>
-                      </div>
-                      <div>
-                        <p style={{ margin: '0 0 6px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 500, letterSpacing: '0.02em' }}>Valor Actual</p>
-                        <p style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 700, color: C.textPrimary, fontFamily: F.mono, letterSpacing: '-0.02em' }}>${portfolioSummary.totalCurrent.toFixed(2)}</p>
-                      </div>
-                      <div>
-                        <p style={{ margin: '0 0 6px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 500, letterSpacing: '0.02em' }}>Retorno</p>
-                        <p style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 700, color: portfolioReturn >= 0 ? C.positive : C.negative, fontFamily: F.mono, letterSpacing: '-0.02em' }}>
-                          {portfolioReturn >= 0 ? '+' : ''}{portfolioReturn.toFixed(2)}%
-                        </p>
+                {portfolio.length > 0 && (() => {
+                  const total = portfolioSummary.totalCurrent || 0;
+                  const PIE_COLORS = [C.accent, C.info, C.positive, C.warning, C.negative, C.accentLight, '#A78BFA', '#F472B6', '#60A5FA', '#F59E0B'];
+                  const positions = portfolio.map((item) => {
+                    const currentValue = (item.currentPrice || item.purchasePrice) * item.shares;
+                    const pct = total > 0 ? (currentValue / total) * 100 : 0;
+                    return { symbol: item.symbol, value: currentValue, pct, sector: portfolioSectors[item.symbol.toUpperCase()]?.sector || 'Unknown' };
+                  }).sort((a, b) => b.value - a.value);
+                  const sectorMap: Record<string, number> = {};
+                  for (const p of positions) sectorMap[p.sector] = (sectorMap[p.sector] || 0) + p.pct;
+                  const sectors = Object.entries(sectorMap).map(([name, pct]) => ({ name, pct })).sort((a, b) => b.pct - a.pct);
+                  let acc = 0;
+                  const stops = positions.map((p, i) => {
+                    const start = acc;
+                    acc += p.pct;
+                    return `${PIE_COLORS[i % PIE_COLORS.length]} ${start.toFixed(2)}% ${acc.toFixed(2)}%`;
+                  }).join(', ');
+                  const sectorStops = (() => { let a = 0; return sectors.map((s, i) => { const st = a; a += s.pct; return `${PIE_COLORS[i % PIE_COLORS.length]} ${st.toFixed(2)}% ${a.toFixed(2)}%`; }).join(', '); })();
+                  const donut = (gradient: string, title: string, items: Array<{ name: string; pct: number }>, extra?: (name: string) => string) => (
+                    <div style={{ flex: '1 1 260px', minWidth: 240 }}>
+                      <p style={{ margin: '0 0 10px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 700, textAlign: 'center' }}>{title}</p>
+                      <div style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
+                        <div style={{ width: 150, height: 150, borderRadius: '50%', background: `conic-gradient(${gradient || C.bgElevated + ' 0% 100%'})`, position: 'relative', flexShrink: 0 }}>
+                          <div style={{ position: 'absolute', inset: 28, borderRadius: '50%', background: C.bgCard, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+                            <span style={{ color: C.textPrimary, fontSize: F.sizeLg, fontWeight: 800, fontFamily: F.mono }}>{items.length}</span>
+                            <span style={{ color: C.textMuted, fontSize: 9 }}>{title.includes('Sector') ? 'sectores' : 'posiciones'}</span>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 150, maxWidth: 260 }}>
+                          {items.slice(0, 8).map((it, i) => (
+                            <div key={it.name} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
+                              <span style={{ width: 9, height: 9, borderRadius: 2, background: PIE_COLORS[i % PIE_COLORS.length], flexShrink: 0 }} />
+                              <span style={{ color: C.textPrimary, fontWeight: 700, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.name}</span>
+                              <span style={{ color: C.textMuted, fontFamily: F.mono }}>{it.pct.toFixed(1)}%</span>
+                              {extra && <span style={{ color: C.textMuted, fontSize: 9 }}>{extra(it.name)}</span>}
+                            </div>
+                          ))}
+                          {items.length > 8 && <span style={{ color: C.textMuted, fontSize: 10 }}>+{items.length - 8} más</span>}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  );
+                  const sectorSymbols = (name: string) => {
+                    const syms = positions.filter((p) => p.sector === name).map((p) => p.symbol);
+                    return syms.length ? `(${syms.slice(0, 3).join(', ')}${syms.length > 3 ? '…' : ''})` : '';
+                  };
+                  return (
+                    <div style={{ background: C.bgCard, borderRadius: R.xl, padding: '24px', marginBottom: '20px', border: `1px solid ${C.border}`, boxShadow: shadow.card }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px', textAlign: 'center', marginBottom: 24 }}>
+                        <div>
+                          <p style={{ margin: '0 0 6px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 500, letterSpacing: '0.02em' }}>Total Invertido</p>
+                          <p style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 700, color: C.textPrimary, fontFamily: F.mono, letterSpacing: '-0.02em' }}>${portfolioSummary.totalInvested.toFixed(2)}</p>
+                        </div>
+                        <div>
+                          <p style={{ margin: '0 0 6px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 500, letterSpacing: '0.02em' }}>Valor Actual</p>
+                          <p style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 700, color: C.textPrimary, fontFamily: F.mono, letterSpacing: '-0.02em' }}>${portfolioSummary.totalCurrent.toFixed(2)}</p>
+                        </div>
+                        <div>
+                          <p style={{ margin: '0 0 6px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 500, letterSpacing: '0.02em' }}>Retorno</p>
+                          <p style={{ margin: 0, fontSize: F.sizeXxl, fontWeight: 700, color: portfolioReturn >= 0 ? C.positive : C.negative, fontFamily: F.mono, letterSpacing: '-0.02em' }}>
+                            {portfolioReturn >= 0 ? '+' : ''}{portfolioReturn.toFixed(2)}%
+                          </p>
+                        </div>
+                      </div>
+                      <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 20, display: 'flex', gap: 24, flexWrap: 'wrap', justifyContent: 'space-around' }}>
+                        {donut(stops, 'Por posición', positions.map((p) => ({ name: p.symbol, pct: p.pct })))}
+                        {donut(sectorStops, 'Por sector', sectors, sectorSymbols)}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div style={{ display: 'grid', gap: '12px' }}>
                   {portfolio.map((item) => {
