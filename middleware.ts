@@ -48,6 +48,7 @@ const PLAN_ROUTES: Record<string, string[]> = {
     "/api/ai-coach",
     "/api/backtest",
     "/api/near-emas",
+    "/api/portfolio-xray",
     "/api/screener/breakout",
     "/api/screener/classification",
     "/api/screener/classify",

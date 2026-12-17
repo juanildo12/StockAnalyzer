@@ -70,6 +70,14 @@ describe('perfiles — estructura', () => {
       expect(item?.minPlan).toBe('pro');
     }
   });
+
+  it('Portfolio X-Ray está en todos los perfiles y exige PRO', () => {
+    for (const id of PROFILE_IDS) {
+      expect(viewInProfile(id, 'portfolio-xray')).toBe(true);
+      const item = PROFILE_NAV[id].flatMap((s) => s.items).find((i) => i.view === 'portfolio-xray');
+      expect(item?.minPlan).toBe('pro');
+    }
+  });
 });
 
 describe('perfiles — coherencia del horizonte', () => {

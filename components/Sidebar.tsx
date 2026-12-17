@@ -78,6 +78,7 @@ const VIEW_ICONS: Record<string, React.ReactNode> = {
   'trade-journal': <BookOpen size={18} />,
   watchlist: <Watch size={18} />,
   portfolio: <Building2 size={18} />,
+  'portfolio-xray': <Gauge size={18} />,
   backtest: <FlaskConical size={18} />,
   'ai-coach': <Bot size={18} />,
   'inversor-inteligente': <Brain size={18} />,

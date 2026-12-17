@@ -34,6 +34,7 @@ import MarketPulseView from '@/components/MarketPulseView';
 import MarketInsightsView from '@/components/MarketInsightsView';
 import EpsValuationView from '@/components/EpsValuationView';
 import TradeJournalView from '@/components/TradeJournalView';
+import PortfolioXrayView from '@/components/PortfolioXrayView';
 import TradePickView from '@/components/TradePickView';
 import CatalystPanel from '@/components/CatalystPanel';
 import OptionsStrategySimulator from '@/components/OptionsStrategySimulator';
@@ -536,7 +537,8 @@ type AppView =
   | 'options' | 'trade-validator' | 'tradestation' | 'screener' | 'dashboard'
   | 'ai-coach' | 'backtest' | 'inversor-inteligente' | 'trading-trainer'
   | 'algo-alerts' | 'trade-picks' | 'classification' | 'catalysts'
-  | 'options-sim' | 'gamma-screener' | 'near-emas' | 'market-pulse' | 'market-insights' | 'eps-valuation' | 'trade-journal' | 'spy-timing';
+  | 'options-sim' | 'gamma-screener' | 'near-emas' | 'market-pulse' | 'market-insights' | 'eps-valuation' | 'trade-journal' | 'spy-timing'
+  | 'portfolio-xray';
 
 export default function Home() {
   const [symbol, setSymbol] = useState('');
@@ -1364,7 +1366,7 @@ export default function Home() {
               const MOBILE_ICONS: Record<string, string> = {
                 analyzer: '🏠', briefing: '📰', dashboard: '📈', screener: '🔎', catalysts: '⚡',
                 'trade-picks': '🎯', 'algo-alerts': '🤖', 'spy-timing': '⏱️', options: '🎯', 'options-sim': '🎛️',
-                'gamma-screener': '⚛️', 'near-emas': '🌊', 'market-pulse': '🧭', 'market-insights': '💡', 'eps-valuation': '📈', 'trade-journal': '📒', watchlist: '👁️', portfolio: '📁', backtest: '🧪',
+                'gamma-screener': '⚛️', 'near-emas': '🌊', 'market-pulse': '🧭', 'market-insights': '💡', 'eps-valuation': '📈', 'trade-journal': '📒', watchlist: '👁️', portfolio: '📁', 'portfolio-xray': '🩻', backtest: '🧪',
                 'ai-coach': '🤖', 'inversor-inteligente': '💰', classification: '🧪',
                 'trading-trainer': '🎮',
               };
@@ -1639,9 +1641,21 @@ export default function Home() {
               </div>
             ) : (
               <>
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                  <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>My Portfolio</h2>
-                  <p style={{ color: C.textMuted }}>Stocks you are tracking</p>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: S.md, flexWrap: 'wrap', marginBottom: '24px' }}>
+                  <div>
+                    <h2 style={{ color: C.textPrimary, marginBottom: '8px' }}>My Portfolio</h2>
+                    <p style={{ color: C.textMuted, margin: 0 }}>Stocks you are tracking</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const plan = String((session.user as any)?.plan || 'free').toLowerCase();
+                      if ((PLAN_RANK[plan] ?? 0) >= PLAN_RANK.pro) setView('portfolio-xray');
+                      else window.location.href = '/settings/billing';
+                    }}
+                    style={{ padding: '9px 14px', borderRadius: R.md, border: `1px solid ${C.accentBorder}`, background: C.accent + '14', color: C.accentLight, cursor: 'pointer', fontSize: F.sizeSm, fontWeight: 700 }}
+                  >
+                    🩻 Analizar con Rayos X
+                  </button>
                 </div>
 
                 {portfolio.length > 0 && (
@@ -1767,7 +1781,46 @@ export default function Home() {
               </>
             )}
           </>
-        ) : view === 'watchlist' ? (
+        ) : view === 'portfolio-xray' ? (() => {
+          const plan = String((session?.user as any)?.plan || 'free').toLowerCase();
+          const hasAccess = (PLAN_RANK[plan] ?? 0) >= PLAN_RANK.pro;
+          if (!session || !hasAccess) {
+            return (
+              <div style={{ padding: isMobile ? '16px' : '24px', maxWidth: 560, margin: '0 auto', width: '100%' }}>
+                <div style={{ borderRadius: R.lg, border: `1px solid ${C.border}`, background: C.bgCard, padding: S.xxl, textAlign: 'center' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: R.full, background: C.accent10, border: `1px solid ${C.accentBorder}`, color: C.accent, fontSize: F.sizeXs, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: S.lg }}>
+                    PRO
+                  </div>
+                  <h2 style={{ margin: 0, color: C.textPrimary, fontSize: F.sizeXl, fontWeight: 700 }}>Portfolio X-Ray</h2>
+                  <p style={{ marginTop: S.md, color: C.textSecondary, fontSize: F.sizeBase, lineHeight: 1.6 }}>
+                    See hidden concentration, overlapping bets, hidden risks and portfolio vs SPY. Requires a PRO plan or higher.
+                  </p>
+                  <button
+                    onClick={() => { window.location.href = session ? '/settings/billing' : '/lifetime'; }}
+                    style={{ marginTop: S.lg, padding: '12px 20px', borderRadius: R.md, border: 'none', background: C.accent, color: '#000', fontWeight: 700, cursor: 'pointer', fontFamily: F.family }}
+                  >
+                    {session ? 'Ver planes' : 'Iniciar sesión / Ver planes'}
+                  </button>
+                </div>
+              </div>
+            );
+          }
+          const xrayPositions = portfolio
+            .filter((item) => Number(item.shares) > 0)
+            .map((item) => ({
+              symbol: item.symbol,
+              shares: Number(item.shares),
+              purchasePrice: Number(item.purchasePrice),
+              purchaseDate: item.purchaseDate,
+              notes: item.notes,
+            }));
+          return (
+            <div style={{ width: '100%', animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+              <PortfolioXrayView positions={xrayPositions} onGoToPortfolio={() => setView('portfolio')} />
+            </div>
+          );
+        })()
+        : view === 'watchlist' ? (
           <>
             {!session && watchlist.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '80px 24px' }}>

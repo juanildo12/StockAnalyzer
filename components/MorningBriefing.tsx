@@ -213,8 +213,8 @@ function ResearchCard({ pick, rank, onSelect, isPro }: { pick: BriefingPick; ran
               </div>
               {/* Hidden levels preview */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.xs }}>
-                <LevelRow label="Resistencia" value={fmtPrice(pick.levels.resistance)} color={C.warning} />
-                <LevelRow label="Soporte" value={fmtPrice(pick.levels.support)} color={C.info} />
+                <LevelRow label="Resistance" value={fmtPrice(pick.levels.resistance)} color={C.warning} />
+                <LevelRow label="Support" value={fmtPrice(pick.levels.support)} color={C.info} />
                 <LevelRow label="Target 2" value={fmtPrice(pick.levels.target2)} color={C.positive} />
                 <LevelRow label="R/R" value={`${pick.levels.riskReward.toFixed(1)}:1`} color={C.textSecondary} />
               </div>

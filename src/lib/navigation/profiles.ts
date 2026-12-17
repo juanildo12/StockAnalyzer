@@ -96,6 +96,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
         { view: 'trading-trainer', label: 'Trainer' },
         { view: 'watchlist', label: 'Watchlist' },
         { view: 'portfolio', label: 'Portfolio' },
+        { view: 'portfolio-xray', label: 'Portfolio X-Ray', minPlan: 'pro' },
       ],
     },
   ],
@@ -137,6 +138,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'watchlist', label: 'Watchlist' },
         { view: 'portfolio', label: 'Portfolio' },
+        { view: 'portfolio-xray', label: 'Portfolio X-Ray', minPlan: 'pro' },
       ],
     },
   ],
@@ -177,6 +179,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'watchlist', label: 'Watchlist' },
         { view: 'portfolio', label: 'Portfolio' },
+        { view: 'portfolio-xray', label: 'Portfolio X-Ray', minPlan: 'pro' },
       ],
     },
   ],
@@ -214,6 +217,7 @@ export const PROFILE_NAV: Record<TraderProfile, ProfileNavSection[]> = {
       items: [
         { view: 'watchlist', label: 'Watchlist' },
         { view: 'portfolio', label: 'Portfolio' },
+        { view: 'portfolio-xray', label: 'Portfolio X-Ray', minPlan: 'pro' },
       ],
     },
   ],
