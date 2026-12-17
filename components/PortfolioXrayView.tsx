@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { colors as C, radius as R, font as F, spacing as S } from '@/src/utils/webTheme';
 import type { XrayAnalysis, XrayComparison, XrayPositionInput } from '@/src/lib/portfolioXray/types';
 
@@ -47,24 +47,124 @@ function Gauge({ score, level }: { score: number; level: string }) {
   );
 }
 
-function ComparisonChart({ comparison }: { comparison: XrayComparison }) {
-  const points = comparison.points.filter((_, i) => i % Math.max(1, Math.floor(comparison.points.length / 80)) === 0 || i === comparison.points.length - 1);
+type SeriesKey = 'portfolio' | 'spy';
+
+type SeriesVisibility = Record<SeriesKey, boolean>;
+
+function fmtDate(value: string) {
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function ComparisonChart({ comparison, benchmark, visible }: { comparison: XrayComparison; benchmark: string; visible: SeriesVisibility }) {
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const points = comparison.points;
+
+  useEffect(() => { setHoverIndex(null); }, [comparison.period]);
+
+  const scale = useMemo(() => {
+    const values = points.flatMap((p) => [
+      ...(visible.portfolio ? [p.portfolio] : []),
+      ...(visible.spy ? [p.spy] : []),
+    ]);
+    if (!values.length) return null;
+    const rawMin = Math.min(...values, 100);
+    const rawMax = Math.max(...values, 100);
+    const padding = Math.max(1, (rawMax - rawMin) * 0.08);
+    const min = rawMin - padding;
+    const max = rawMax + padding;
+    return { min, max, range: max - min };
+  }, [points, visible.portfolio, visible.spy]);
+
   if (points.length < 2) return <div style={{ fontSize: F.sizeXs, color: C.textMuted }}>Not enough history for this period.</div>;
-  const all = points.flatMap((p) => [p.portfolio, p.spy]);
-  const min = Math.min(...all);
-  const max = Math.max(...all);
-  const range = Math.max(1, max - min);
+  if (!scale) return <div style={{ fontSize: F.sizeXs, color: C.textMuted }}>Select at least one series to see the chart.</div>;
+
   const w = 620;
-  const h = 150;
-  const toX = (i: number) => 8 + i / (points.length - 1) * (w - 16);
-  const toY = (v: number) => 8 + (1 - (v - min) / range) * (h - 16);
-  const path = (key: 'portfolio' | 'spy') => points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(1)} ${toY(p[key]).toFixed(1)}`).join(' ');
+  const h = 190;
+  const padX = 8;
+  const padY = 12;
+  const toX = (index: number) => padX + index / (points.length - 1) * (w - padX * 2);
+  const toY = (value: number) => padY + (1 - (value - scale.min) / scale.range) * (h - padY * 2);
+  const path = (key: SeriesKey) => points.map((p, index) => `${index === 0 ? 'M' : 'L'} ${toX(index).toFixed(1)} ${toY(p[key]).toFixed(1)}`).join(' ');
+  const hovered = hoverIndex === null ? null : points[hoverIndex];
+  const hoverX = hoverIndex === null ? 0 : toX(hoverIndex);
+  const tooltipTransform = hoverIndex === null ? '' : hoverX > w * 0.68 ? 'translateX(-100%)' : hoverX < w * 0.32 ? 'translateX(0)' : 'translateX(-50%)';
+
+  const updateHover = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const relative = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const x = relative * w;
+    setHoverIndex(Math.max(0, Math.min(points.length - 1, Math.round((x - padX) / (w - padX * 2) * (points.length - 1)))));
+  };
+
+  const moveHover = (delta: number) => {
+    setHoverIndex((previous) => {
+      const base = previous ?? (delta > 0 ? -1 : points.length);
+      return Math.max(0, Math.min(points.length - 1, base + delta));
+    });
+  };
+
   return (
-    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Portfolio vs ${comparison.period} benchmark chart`}>
-      <line x1="0" x2={w} y1={toY(100)} y2={toY(100)} stroke={C.border} strokeDasharray="4 4" />
-      <path d={path('spy')} fill="none" stroke={C.textMuted} strokeWidth="2" />
-      <path d={path('portfolio')} fill="none" stroke={C.accent} strokeWidth="2.5" />
-    </svg>
+    <div style={{ position: 'relative' }}>
+      <svg
+        width="100%"
+        height={h}
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`Portfolio vs ${benchmark} over ${comparison.label}. Hover, tap, or use arrow keys to inspect each date.`}
+        tabIndex={0}
+        style={{ display: 'block', cursor: 'crosshair', touchAction: 'none', outline: 'none' }}
+        onPointerMove={updateHover}
+        onPointerDown={(event) => { event.currentTarget.focus(); updateHover(event); }}
+        onPointerLeave={() => setHoverIndex(null)}
+        onPointerCancel={() => setHoverIndex(null)}
+        onBlur={() => setHoverIndex(null)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') { event.preventDefault(); moveHover(-1); }
+          if (event.key === 'ArrowRight') { event.preventDefault(); moveHover(1); }
+          if (event.key === 'Home') { event.preventDefault(); setHoverIndex(0); }
+          if (event.key === 'End') { event.preventDefault(); setHoverIndex(points.length - 1); }
+          if (event.key === 'Escape') setHoverIndex(null);
+        }}
+      >
+        <line x1="0" x2={w} y1={toY(100)} y2={toY(100)} stroke={C.border} strokeDasharray="4 4" />
+        {visible.spy && <path d={path('spy')} fill="none" stroke={C.textMuted} strokeWidth="2" strokeDasharray="5 4" />}
+        {visible.portfolio && <path d={path('portfolio')} fill="none" stroke={C.accent} strokeWidth="2.5" />}
+        {hovered && (
+          <>
+            <line x1={hoverX} x2={hoverX} y1={padY} y2={h - padY} stroke={C.border} strokeDasharray="3 3" />
+            {visible.spy && <circle cx={hoverX} cy={toY(hovered.spy)} r={4} fill={C.bgCard} stroke={C.textMuted} strokeWidth={2} />}
+            {visible.portfolio && <circle cx={hoverX} cy={toY(hovered.portfolio)} r={4.5} fill={C.bgCard} stroke={C.accent} strokeWidth={2.5} />}
+          </>
+        )}
+      </svg>
+      {hovered && (
+        <div style={{ position: 'absolute', left: `${hoverX / w * 100}%`, top: 6, transform: tooltipTransform, zIndex: 2, pointerEvents: 'none', minWidth: 170, padding: '8px 10px', borderRadius: R.sm, border: `1px solid ${C.border}`, background: C.bgElevated, boxShadow: '0 8px 24px rgba(0,0,0,0.35)', fontSize: 10, color: C.textSecondary }}>
+          <div style={{ color: C.textMuted, marginBottom: 6 }}>{fmtDate(hovered.date)}</div>
+          {visible.portfolio && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: S.md, marginBottom: 3 }}>
+              <span><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: R.full, background: C.accent, marginRight: 6 }} />Portfolio</span>
+              <span style={{ color: hovered.portfolio >= 100 ? C.positive : C.negative, fontFamily: F.mono, fontWeight: 700 }}>{fmtPct(hovered.portfolio - 100, 2)}</span>
+            </div>
+          )}
+          {visible.spy && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: S.md }}>
+              <span><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: R.full, background: C.textMuted, marginRight: 6 }} />{benchmark}</span>
+              <span style={{ color: hovered.spy >= 100 ? C.positive : C.negative, fontFamily: F.mono, fontWeight: 700 }}>{fmtPct(hovered.spy - 100, 2)}</span>
+            </div>
+          )}
+          {visible.portfolio && visible.spy && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: S.md, marginTop: 5, paddingTop: 5, borderTop: `1px solid ${C.border}` }}>
+              <span style={{ color: C.textMuted }}>Difference</span>
+              <span style={{ color: hovered.portfolio >= hovered.spy ? C.positive : C.negative, fontFamily: F.mono, fontWeight: 700 }}>{fmtPct(hovered.portfolio - hovered.spy, 2)}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -73,6 +173,7 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio }: Props)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPeriod, setSelectedPeriod] = useState<string>('1Y');
+  const [visibleSeries, setVisibleSeries] = useState<SeriesVisibility>({ portfolio: true, spy: true });
 
   const load = useCallback(async (force = false) => {
     setLoading(true);
@@ -109,7 +210,6 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio }: Props)
             Portfolio X-Ray uses the stocks and ETFs already saved in your Portfolio. Add a few positions first, then come back to see concentration, hidden themes, hidden risks, and SPY comparison.
           </p>
           <button onClick={onGoToPortfolio} style={{ padding: '10px 18px', borderRadius: R.md, border: 'none', background: C.accent, color: C.bg, fontWeight: 700, cursor: 'pointer' }}>Go to Portfolio</button>
-          {data && <div style={{ marginTop: S.xl }}>Beginner plan below</div>}
         </div>
       </div>
     );
@@ -160,11 +260,6 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio }: Props)
             <div style={{ padding: S.md, border: `1px solid ${C.border}`, borderRadius: R.lg, background: C.bgCard }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: S.sm, marginBottom: S.sm }}>
                 <div style={{ fontSize: F.sizeSm, fontWeight: 700, color: C.textSecondary }}>Concentration by bet / theme</div>
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                  {data.comparisons.map((c) => (
-                    <button key={c.period} onClick={() => setSelectedPeriod(c.period)} style={{ padding: '4px 8px', borderRadius: R.sm, border: `1px solid ${selectedPeriod === c.period ? C.accent : C.border}`, background: selectedPeriod === c.period ? C.accent + '22' : 'transparent', color: selectedPeriod === c.period ? C.accent : C.textMuted, fontSize: 10, fontWeight: 700, cursor: 'pointer' }}>{c.period}</button>
-                  ))}
-                </div>
               </div>
               {data.themes.length === 0 ? <div style={{ color: C.textMuted, fontSize: F.sizeSm }}>No positions to cluster.</div> : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: S.sm }}>
@@ -195,14 +290,35 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio }: Props)
                     <div><div style={{ fontSize: 10, color: C.textMuted }}>Difference</div><div style={{ fontSize: 22, fontWeight: 800, color: comparison.beatsSpy === null ? C.textMuted : comparison.beatsSpy ? C.positive : C.negative, fontFamily: F.mono }}>{fmtPct(comparison.differencePp, 2)}</div></div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: S.md, fontSize: 10, color: C.textMuted }}>
-                  <span><span style={{ display: 'inline-block', width: 14, height: 2, background: C.accent, verticalAlign: 'middle', marginRight: 5 }} />Portfolio</span>
-                  <span><span style={{ display: 'inline-block', width: 14, height: 2, background: C.textMuted, verticalAlign: 'middle', marginRight: 5 }} />{data.benchmark}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: S.sm }}>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {data.comparisons.map((c) => (
+                      <button key={c.period} onClick={() => setSelectedPeriod(c.period)} style={{ padding: '4px 8px', borderRadius: R.sm, border: `1px solid ${selectedPeriod === c.period ? C.accent : C.border}`, background: selectedPeriod === c.period ? C.accent + '22' : 'transparent', color: selectedPeriod === c.period ? C.accent : C.textMuted, fontSize: 10, fontWeight: 700, cursor: 'pointer' }}>{c.period}</button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: S.sm, fontSize: 10, color: C.textMuted }}>
+                    {(['portfolio', 'spy'] as SeriesKey[]).map((key) => {
+                      const label = key === 'portfolio' ? 'Portfolio' : data.benchmark;
+                      const color = key === 'portfolio' ? C.accent : C.textMuted;
+                      const isVisible = visibleSeries[key];
+                      const isLast = isVisible && !visibleSeries[key === 'portfolio' ? 'spy' : 'portfolio'];
+                      return (
+                        <button
+                          key={key}
+                          onClick={() => setVisibleSeries((previous) => ({ ...previous, [key]: !previous[key] }))}
+                          disabled={isLast}
+                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 6px', borderRadius: R.sm, border: `1px solid ${C.border}`, background: 'transparent', color: isVisible ? C.textSecondary : C.textMuted, fontSize: 10, cursor: isLast ? 'default' : 'pointer', opacity: isVisible ? 1 : 0.5 }}
+                        >
+                          <span style={{ display: 'inline-block', width: 14, height: 2, background: color, opacity: isVisible ? 1 : 0.4 }} />{label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-              <ComparisonChart comparison={comparison} />
+              <ComparisonChart comparison={comparison} benchmark={data.benchmark} visible={visibleSeries} />
               <div style={{ fontSize: 10, color: C.textMuted, lineHeight: 1.5, marginTop: S.sm }}>
-                Historical comparison assumes today&apos;s portfolio weights over the selected window. It does not include deposits, withdrawals, dividends, or taxes.
+                Hover, tap, or focus the chart and use arrow keys to inspect any date. Historical comparison assumes today&apos;s portfolio weights over the selected window. It does not include deposits, withdrawals, dividends, or taxes.
               </div>
             </div>
           )}
