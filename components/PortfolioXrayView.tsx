@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { colors as C, radius as R, font as F, spacing as S } from '@/src/utils/webTheme';
 import type { XrayAnalysis, XrayComparison, XrayPositionInput } from '@/src/lib/portfolioXray/types';
 
@@ -366,18 +366,17 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio, onAnalyz
                   <div style={{ display: 'flex', flexDirection: 'column', gap: S.sm, marginTop: S.sm }}>
                     {data.valueIdeas.map((idea) => {
                       const ideaColor = idea.verdict === 'strong' ? C.positive : idea.verdict === 'consider' ? C.info : C.warning;
-                      return (
-                        <div key={idea.symbol} style={{ padding: S.sm, borderRadius: R.sm, background: C.bgElevated, borderLeft: `3px solid ${ideaColor}` }}>
+                      const cardContent = (
+                        <>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: S.sm }}>
                             <div>
-                              {onAnalyzeSymbol ? (
-                                <button onClick={() => onAnalyzeSymbol(idea.symbol)} style={{ padding: 0, border: 'none', background: 'transparent', color: C.textPrimary, fontFamily: F.mono, fontSize: F.sizeSm, fontWeight: 800, cursor: 'pointer' }}>{idea.symbol} ↗</button>
-                              ) : (
-                                <span style={{ color: C.textPrimary, fontFamily: F.mono, fontSize: F.sizeSm, fontWeight: 800 }}>{idea.symbol}</span>
-                              )}
+                              <span style={{ color: C.textPrimary, fontFamily: F.mono, fontSize: F.sizeSm, fontWeight: 800 }}>{idea.symbol}</span>
                               <span style={{ color: C.textMuted, marginLeft: 6, fontSize: 9 }}>{idea.sector} · {idea.theme}</span>
                             </div>
-                            <span style={{ color: ideaColor, fontSize: 10, fontWeight: 800, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{idea.score} {idea.verdict}</span>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flexShrink: 0 }}>
+                              <span style={{ color: ideaColor, fontSize: 10, fontWeight: 800, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{idea.score} {idea.verdict}</span>
+                              {onAnalyzeSymbol && <span style={{ color: C.accent, fontSize: 9, fontWeight: 700 }}>Analyze ↗</span>}
+                            </div>
                           </div>
                           <div style={{ color: C.textSecondary, fontSize: F.sizeXs, lineHeight: 1.5, marginTop: 4 }}>{idea.reasons.slice(0, 3).join(' · ')}</div>
                           <div style={{ color: C.textMuted, fontSize: 9, marginTop: 4 }}>
@@ -389,7 +388,21 @@ export default function PortfolioXrayView({ positions, onGoToPortfolio, onAnalyz
                             ].filter(Boolean).join(' · ')}
                           </div>
                           {idea.caveats.length > 0 && <div style={{ color: C.warning, fontSize: 9, marginTop: 4 }}>Check: {idea.caveats.slice(0, 2).join(' · ')}</div>}
-                        </div>
+                        </>
+                      );
+                      const cardStyle: CSSProperties = { padding: S.sm, borderRadius: R.sm, background: C.bgElevated, border: `1px solid ${C.border}`, borderLeft: `3px solid ${ideaColor}` };
+                      return onAnalyzeSymbol ? (
+                        <button
+                          key={idea.symbol}
+                          type="button"
+                          onClick={() => onAnalyzeSymbol(idea.symbol)}
+                          aria-label={`Analyze ${idea.symbol}`}
+                          style={{ ...cardStyle, width: '100%', textAlign: 'left', color: C.textPrimary, font: 'inherit', cursor: 'pointer' }}
+                        >
+                          {cardContent}
+                        </button>
+                      ) : (
+                        <div key={idea.symbol} style={cardStyle}>{cardContent}</div>
                       );
                     })}
                   </div>
