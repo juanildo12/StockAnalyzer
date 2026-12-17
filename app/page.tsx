@@ -540,6 +540,79 @@ type AppView =
   | 'options-sim' | 'gamma-screener' | 'near-emas' | 'market-pulse' | 'market-insights' | 'eps-valuation' | 'trade-journal' | 'spy-timing'
   | 'portfolio-xray';
 
+
+const PORTFOLIO_PIE_COLORS = ['#2DD4BF', '#67E8F9', '#34D399', '#FBBF24', '#FB7185', '#5EEAD4', '#A78BFA', '#F472B6', '#60A5FA', '#F59E0B'];
+
+function PortfolioDonut({ title, items, onSelect }: { title: string; items: Array<{ name: string; pct: number; sub?: string }>; onSelect?: (name: string) => void }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const totalPct = items.reduce((sum, it) => sum + it.pct, 0) || 1;
+  let offset = 0;
+  const slices = items.map((it, i) => {
+    const pct = (it.pct / totalPct) * 100;
+    const slice = { ...it, pct, color: PORTFOLIO_PIE_COLORS[i % PORTFOLIO_PIE_COLORS.length], offset };
+    offset += pct;
+    return slice;
+  });
+  const active = slices.find((s) => s.name === hover) || null;
+  const centerMain = active ? active.name : String(items.length);
+  const centerSub = active ? `${active.pct.toFixed(1)}%` : (title.includes('Sector') ? 'sectores' : 'posiciones');
+  const r = 15.91549430918954;
+  return (
+    <div style={{ flex: '1 1 280px', minWidth: 260 }}>
+      <p style={{ margin: '0 0 10px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 700, textAlign: 'center' }}>{title}</p>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <svg width="160" height="160" viewBox="0 0 42 42" style={{ flexShrink: 0, overflow: 'visible' }}>
+          <circle cx="21" cy="21" r={r} fill="transparent" stroke={C.bgElevated} strokeWidth="6" />
+          <g transform="rotate(-90 21 21)">
+            {slices.map((s) => {
+              const dim = hover !== null && hover !== s.name;
+              return (
+                <circle
+                  key={s.name}
+                  cx="21" cy="21" r={r}
+                  fill="transparent"
+                  stroke={s.color}
+                  strokeWidth={hover === s.name ? 7.2 : 6}
+                  strokeDasharray={`${Math.max(0, s.pct - 0.35)} ${100 - Math.max(0, s.pct - 0.35)}`}
+                  strokeDashoffset={-s.offset}
+                  style={{ cursor: onSelect ? 'pointer' : 'default', opacity: dim ? 0.28 : 1, transition: 'opacity 120ms ease, stroke-width 120ms ease' }}
+                  onMouseEnter={() => setHover(s.name)}
+                  onMouseLeave={() => setHover(null)}
+                  onClick={() => onSelect?.(s.name)}
+                >
+                  <title>{`${s.name}: ${s.pct.toFixed(1)}%`}</title>
+                </circle>
+              );
+            })}
+          </g>
+          <text x="21" y={active ? '20' : '21.5'} textAnchor="middle" fill={C.textPrimary} fontSize={active ? '3.1' : '5'} fontWeight="800" fontFamily={F.mono}>{centerMain.length > 10 ? `${centerMain.slice(0, 10)}…` : centerMain}</text>
+          <text x="21" y={active ? '24.2' : '26'} textAnchor="middle" fill={active ? active.color : C.textMuted} fontSize={active ? '2.8' : '2.2'} fontWeight="700">{centerSub}</text>
+        </svg>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 160, maxWidth: 280 }}>
+          {slices.slice(0, 8).map((s) => {
+            const dim = hover !== null && hover !== s.name;
+            return (
+              <button
+                key={s.name}
+                type="button"
+                onMouseEnter={() => setHover(s.name)}
+                onMouseLeave={() => setHover(null)}
+                onClick={() => onSelect?.(s.name)}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, background: hover === s.name ? C.bgElevated : 'transparent', border: 'none', padding: '3px 6px', borderRadius: 6, cursor: onSelect ? 'pointer' : 'default', opacity: dim ? 0.35 : 1, textAlign: 'left', width: '100%' }}
+              >
+                <span style={{ width: 9, height: 9, borderRadius: 2, background: s.color, flexShrink: 0 }} />
+                <span style={{ color: C.textPrimary, fontWeight: 700, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
+                <span style={{ color: C.textSecondary, fontFamily: F.mono, fontSize: 10 }}>{s.pct.toFixed(1)}%</span>
+                {s.sub && <span style={{ color: C.textMuted, fontSize: 9, maxWidth: 88, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>({s.sub})</span>}
+              </button>
+            );
+          })}
+          {slices.length > 8 && <span style={{ color: C.textMuted, fontSize: 10, paddingLeft: 6 }}>+{slices.length - 8} más</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
 export default function Home() {
   const [symbol, setSymbol] = useState('');
   const [suggestions, setSuggestions] = useState<{symbol: string; name: string}[]>([]);
@@ -1682,50 +1755,20 @@ export default function Home() {
 
                 {portfolio.length > 0 && (() => {
                   const total = portfolioSummary.totalCurrent || 0;
-                  const PIE_COLORS = [C.accent, C.info, C.positive, C.warning, C.negative, C.accentLight, '#A78BFA', '#F472B6', '#60A5FA', '#F59E0B'];
                   const positions = portfolio.map((item) => {
                     const currentValue = (item.currentPrice || item.purchasePrice) * item.shares;
                     const pct = total > 0 ? (currentValue / total) * 100 : 0;
                     return { symbol: item.symbol, value: currentValue, pct, sector: portfolioSectors[item.symbol.toUpperCase()]?.sector || 'Unknown' };
                   }).sort((a, b) => b.value - a.value);
-                  const sectorMap: Record<string, number> = {};
-                  for (const p of positions) sectorMap[p.sector] = (sectorMap[p.sector] || 0) + p.pct;
-                  const sectors = Object.entries(sectorMap).map(([name, pct]) => ({ name, pct })).sort((a, b) => b.pct - a.pct);
-                  let acc = 0;
-                  const stops = positions.map((p, i) => {
-                    const start = acc;
-                    acc += p.pct;
-                    return `${PIE_COLORS[i % PIE_COLORS.length]} ${start.toFixed(2)}% ${acc.toFixed(2)}%`;
-                  }).join(', ');
-                  const sectorStops = (() => { let a = 0; return sectors.map((s, i) => { const st = a; a += s.pct; return `${PIE_COLORS[i % PIE_COLORS.length]} ${st.toFixed(2)}% ${a.toFixed(2)}%`; }).join(', '); })();
-                  const donut = (gradient: string, title: string, items: Array<{ name: string; pct: number }>, extra?: (name: string) => string) => (
-                    <div style={{ flex: '1 1 260px', minWidth: 240 }}>
-                      <p style={{ margin: '0 0 10px', fontSize: F.sizeSm, color: C.textMuted, fontWeight: 700, textAlign: 'center' }}>{title}</p>
-                      <div style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <div style={{ width: 150, height: 150, borderRadius: '50%', background: `conic-gradient(${gradient || C.bgElevated + ' 0% 100%'})`, position: 'relative', flexShrink: 0 }}>
-                          <div style={{ position: 'absolute', inset: 28, borderRadius: '50%', background: C.bgCard, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-                            <span style={{ color: C.textPrimary, fontSize: F.sizeLg, fontWeight: 800, fontFamily: F.mono }}>{items.length}</span>
-                            <span style={{ color: C.textMuted, fontSize: 9 }}>{title.includes('Sector') ? 'sectores' : 'posiciones'}</span>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 150, maxWidth: 260 }}>
-                          {items.slice(0, 8).map((it, i) => (
-                            <div key={it.name} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
-                              <span style={{ width: 9, height: 9, borderRadius: 2, background: PIE_COLORS[i % PIE_COLORS.length], flexShrink: 0 }} />
-                              <span style={{ color: C.textPrimary, fontWeight: 700, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.name}</span>
-                              <span style={{ color: C.textMuted, fontFamily: F.mono }}>{it.pct.toFixed(1)}%</span>
-                              {extra && <span style={{ color: C.textMuted, fontSize: 9 }}>{extra(it.name)}</span>}
-                            </div>
-                          ))}
-                          {items.length > 8 && <span style={{ color: C.textMuted, fontSize: 10 }}>+{items.length - 8} más</span>}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                  const sectorSymbols = (name: string) => {
-                    const syms = positions.filter((p) => p.sector === name).map((p) => p.symbol);
-                    return syms.length ? `(${syms.slice(0, 3).join(', ')}${syms.length > 3 ? '…' : ''})` : '';
-                  };
+                  const sectorMap: Record<string, { pct: number; symbols: string[] }> = {};
+                  for (const p of positions) {
+                    const entry = sectorMap[p.sector] || { pct: 0, symbols: [] };
+                    entry.pct += p.pct;
+                    entry.symbols.push(p.symbol);
+                    sectorMap[p.sector] = entry;
+                  }
+                  const sectors = Object.entries(sectorMap).map(([name, v]) => ({ name, pct: v.pct, sub: v.symbols.slice(0, 3).join(', ') + (v.symbols.length > 3 ? '…' : '') })).sort((a, b) => b.pct - a.pct);
+
                   return (
                     <div style={{ background: C.bgCard, borderRadius: R.xl, padding: '24px', marginBottom: '20px', border: `1px solid ${C.border}`, boxShadow: shadow.card }}>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px', textAlign: 'center', marginBottom: 24 }}>
@@ -1745,9 +1788,10 @@ export default function Home() {
                         </div>
                       </div>
                       <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 20, display: 'flex', gap: 24, flexWrap: 'wrap', justifyContent: 'space-around' }}>
-                        {donut(stops, 'Por posición', positions.map((p) => ({ name: p.symbol, pct: p.pct })))}
-                        {donut(sectorStops, 'Por sector', sectors, sectorSymbols)}
+                        <PortfolioDonut title="Por posición" items={positions.map((p) => ({ name: p.symbol, pct: p.pct, sub: `$${p.value.toFixed(0)}` }))} onSelect={(sym) => { searchStock(sym); setView('analyzer'); }} />
+                        <PortfolioDonut title="Por sector" items={sectors.map((s) => ({ name: s.name, pct: s.pct, sub: s.sub }))} />
                       </div>
+                      <p style={{ margin: '12px 0 0', fontSize: 10, color: C.textMuted, textAlign: 'center' }}>Pasa el cursor o toca un segmento para ver el detalle. Click en una posición para analizarla.</p>
                     </div>
                   );
                 })()}
